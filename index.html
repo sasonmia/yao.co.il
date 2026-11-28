@@ -542,7 +542,7 @@ function home(){
     view(el('div',{class:'lesson'},
         el('div',{style:'font-size:56px;text-align:center'},'🦉'),
         el('h3',{style:'text-align:center'},'יולי – אתר לימוד אנגלית לילדים'),
-        el('p',{style:'text-align:center'},'אתר לימודי לילדים: 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
+        el('p',{style:'text-align:center'},'אתר לימודי לילדים: האותיות של האנגלית (לכיתות א׳–ב׳), 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
         el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש באנגלית, מייל וסיסמה.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
         el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש')),form),
@@ -561,7 +561,7 @@ function home(){
     setTimeout(()=>inp.focus(),50);
     return;
   }
-  const total=sum('w')+sum('g')+sum('p');
+  const total=sum('l')+sum('w')+sum('g')+sum('p');
   const name=S.name;
   say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null,true);
   const wp=Math.round(sum('w')/600*100),gp=Math.round(sum('g')/60*100);
@@ -570,12 +570,153 @@ function home(){
     nameForm,
     el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:logout},'👤 '+name+' · החלפה'),el('span',{class:'pill'},'⭐ '+total)),
     el('div',{class:'hero'},
+      el('button',{class:'big-card',onclick:lettersMenu},el('span',{class:'ic'},'🔡'),el('span',{style:'flex:1'},el('b',{},'ABC – האותיות באנגלית'),el('small',{},'לכיתות א׳–ב׳ · שומעים את האותיות ואיך אומרים אותן'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('l')/90*100)}%`})))),
       el('button',{class:'big-card',onclick:wordsMenu},el('span',{class:'ic'},'🔤'),el('span',{style:'flex:1'},el('b',{},'200 המילים הראשונות'),el('small',{},'Pre-A1 · 20 מקבצים × 10 מילים · 10 תחנות תרגול'),el('div',{class:'bar'},el('i',{style:`width:${wp}%`})))),
       el('button',{class:'big-card',onclick:grammarMenu},el('span',{class:'ic'},'🧩'),el('span',{style:'flex:1'},el('b',{},'דקדוק ראשון'),el('small',{},'A1 · TO BE, הווה פשוט, ציווי, and / but / or'),el('div',{class:'bar'},el('i',{style:`width:${gp}%`})))),
       el('button',{class:'big-card',onclick:practiceMenu},el('span',{class:'ic'},'📝'),el('span',{style:'flex:1'},el('b',{},'תרגול בסגנון מבחן'),el('small',{},'ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('p')/30*100)}%`})))),
       el('button',{class:'big-card',onclick:freeTalk},el('span',{class:'ic'},'💬'),el('span',{},el('b',{},'בואו נדבר עם Yuli'),el('small',{},'שיחה קצרה באנגלית – בקול או בהקלדה'))),
       el('button',{class:'big-card',onclick:videos},el('span',{class:'ic'},'🎬'),el('span',{},el('b',{},'סרטונים של משרד החינוך'),el('small',{},'לצפייה משותפת של ילדים והורים')))),
     el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
+}
+
+/* ---------- Letters (grades 1-2): hear the letters, then how to say them ---------- */
+// [UPPER, spoken name, Hebrew name, example word, emoji, Hebrew word, Hebrew sound hint, word ENDS with the letter?]
+const LET=[
+['A','ay','אֵי','apple','🍎','תפוח','אַ / אֶ'],
+['B','bee','בִּי','ball','⚽','כדור','בּ'],
+['C','see','סִי','cat','🐱','חתול','קּ (לפעמים ס)'],
+['D','dee','דִּי','dog','🐶','כלב','דּ'],
+['E','ee','אִי','egg','🥚','ביצה','אֶ'],
+['F','eff','אֶף','fish','🐟','דג','פ (שיניים על השפה)'],
+['G','gee','ג׳י','grapes','🍇','ענבים','גּ'],
+['H','aitch','אֵייץ׳','hat','🎩','כובע','ה (נשיפה)'],
+['I','eye','אַיי','ice cream','🍦','גלידה','אִ'],
+['J','jay','ג׳יי','juice','🧃','מיץ','ג׳'],
+['K','kay','קֵי','kite','🪁','עפיפון','קּ'],
+['L','el','אֶל','lion','🦁','אריה','ל'],
+['M','em','אֶם','moon','🌙','ירח','מ'],
+['N','en','אֶן','nose','👃','אף','נ'],
+['O','oh','אוֹ','orange','🍊','תפוז','אוֹ / אָ'],
+['P','pee','פִּי','pizza','🍕','פיצה','פּ'],
+['Q','cue','קְיוּ','queen','👑','מלכה','קְוּ'],
+['R','ar','אַר','rainbow','🌈','קשת','ר (בלי גרגור)'],
+['S','ess','אֶס','sun','☀️','שמש','ס'],
+['T','tee','טִי','tree','🌳','עץ','ט / ת'],
+['U','you','יוּ','umbrella','☂️','מטרייה','אַ'],
+['V','vee','ווִי','van','🚐','טנדר','ו (שיניים על השפה)'],
+['W','double you','דַבּלְיוּ','water','💧','מים','וּ'],
+['X','ex','אֶקְס','box','📦','קופסה','קְס (בסוף המילה)',true],
+['Y','why','וַואיי','yellow','🟡','צהוב','י'],
+['Z','zee','זִי','zebra','🦓','זברה','ז']
+];
+const LGROUPS=[[0,5],[5,10],[10,15],[15,20],[20,26]];
+const lgTitle=g=>LET.slice(g[0],g[1]).map(l=>l[0]).join(' ');
+const lgBig=l=>l[0]+l[0].toLowerCase();
+function lWordHtml(l){ // example word with the letter highlighted
+  const w=l[3],i=l[7]?w.toLowerCase().lastIndexOf(l[0].toLowerCase()):0;
+  return `<span class="en" dir="ltr">${w.slice(0,i)}<b style="color:var(--bad)">${w[i]}</b>${w.slice(i+1)}</span>`;
+}
+function stLetMeet(c,x){
+  let i=0;
+  const show=()=>{
+    const l=x.letters[i];
+    c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.letters.length}`),
+      el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:96px;line-height:1.1'},lgBig(l)),
+        el('div',{class:'he'},'שם האות: '+l[2]),
+        el('div',{class:'emo',style:'margin-top:8px'},vis(l[4])),
+        el('div',{class:'en',dir:'ltr',style:'font-size:30px;font-weight:600',html:lWordHtml(l)}),el('div',{class:'he'},l[5]),
+        el('button',{class:'btn',onclick:()=>speak(`${l[1]}. ${l[3]}`,.65)},'🔊 שמעו')),
+      el('div',{class:'row'},
+        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+    speak(`${l[1]}. ${l[3]}`,.65);
+  };
+  show();
+}
+function stLetSay(c,x){
+  let i=0;
+  const show=()=>{
+    const l=x.letters[i];
+    c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.letters.length}`),
+      el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:96px;line-height:1.1'},lgBig(l)),
+        el('div',{class:'he'},'אומרים: ',el('b',{},l[2])),
+        el('div',{class:'he'},'הצליל של האות: ',el('b',{},l[6])),
+        el('div',{class:'emo',style:'margin-top:8px'},vis(l[4])),
+        el('div',{class:'en',dir:'ltr',style:'font-size:30px;font-weight:600',html:lWordHtml(l)}),
+        el('div',{class:'row',style:'justify-content:center'},
+          el('button',{class:'btn',onclick:()=>speak(l[1],.55)},'🔊 שם האות'),
+          el('button',{class:'btn sun',onclick:()=>speak(l[3],.5)},'🔊 המילה לאט'))),
+      el('div',{class:'note'},'קודם מקשיבים, אחר כך אומרים בקול יחד עם יולי.'),
+      el('div',{class:'row'},
+        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+    speak(`${l[1]}. ${l[3]}`,.55);
+  };
+  show();
+}
+const lOthers=(l,n)=>shuffle(LET.filter(o=>o[0]!==l[0])).slice(0,n);
+function stLetPick(c,x){
+  const qs=shuffle(x.letters).map(l=>mkq(P('<div style="font-size:22px">🔊 איזו אות שמעתם?</div>',l[1]),[l,...lOthers(l,3)].map(lgBig),0,{cls:'',listen:l[1],say:l[1]}));
+  runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
+}
+function stLetCase(c,x){
+  const qs=shuffle(x.letters).map((l,k)=>{
+    const up=k%2===0,o=lOthers(l,3);
+    return mkq(P(`<div style="font-size:20px">${up?'מצאו את האות הקטנה':'מצאו את האות הגדולה'}</div><div class="en" dir="ltr" style="font-size:72px;font-weight:600">${up?l[0]:l[0].toLowerCase()}</div>`,l[1]),
+      [up?l[0].toLowerCase():l[0],...o.map(z=>up?z[0].toLowerCase():z[0])],0,{say:l[1]});
+  });
+  runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
+}
+function stLetFirst(c,x){
+  const qs=shuffle(x.letters).map(l=>mkq(P(`<span class="emo">${visH(l[4])}</span><div style="font-size:20px">${l[7]?'באיזו אות מסתיימת המילה?':'באיזו אות מתחילה המילה?'}</div><div class="he">${l[5]}</div>`,l[3]),[l,...lOthers(l,2)].map(o=>o[0]),0,{cls:'three',listen:l[3],say:l[3]}));
+  runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
+}
+function stLetSpeak(c,x){
+  const ls=shuffle(x.letters);let i=0,good=0;
+  const next=ok=>{if(ok)good++;i++;i<ls.length?show():x.finish(starsFrom(good,ls.length))};
+  const show=()=>{
+    const l=ls[i];let done=false;
+    const fb=el('div',{class:'fb'});
+    const adv=ok=>{if(done)return;done=true;setTimeout(()=>next(ok),1100)};
+    const mic=micButton(t=>{if(heard(l[3],t)||heard(l[1],t)){fb.textContent='🎉 מעולה! שמעתי: '+t;speak(l[3]);adv(true)}else fb.textContent='🙂 שמעתי: "'+t+'". נסו שוב, קודם שומעים ואז אומרים'});
+    c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ls.length}`),
+      el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:72px'},lgBig(l)),el('div',{class:'emo'},vis(l[4])),el('div',{class:'he'},'אמרו בקול את שם האות או את המילה'),
+        el('div',{class:'en',dir:'ltr',style:'font-size:28px',html:lWordHtml(l)})),
+      el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn sun',onclick:()=>speak(`${l[1]}. ${l[3]}`,.6)},'🔊 שמעו'),mic),
+      fb,
+      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>{fb.textContent='👍 יפה!';speak(l[3]);adv(true)}},'אמרתי בקול ✅'),el('button',{class:'btn ghost',onclick:()=>{done=true;next(false)}},'דלגו')));
+    speak(`${l[1]}. ${l[3]}`,.6);
+  };
+  show();
+}
+const LST=[
+ {n:'Meet the letters',he:'מכירים ושומעים את האותיות',i:'👂',f:stLetMeet},
+ {n:'How to say it',he:'איך אומרים כל אות',i:'🗣️',f:stLetSay},
+ {n:'Which letter?',he:'שומעים ובוחרים אות',i:'🔊',f:stLetPick},
+ {n:'Big and small',he:'אות גדולה ואות קטנה',i:'🔠',f:stLetCase},
+ {n:'First letter',he:'באיזו אות מתחילה המילה?',i:'🖼️',f:stLetFirst},
+ {n:'Say it!',he:'אומרים בקול',i:'🎤',f:stLetSpeak}
+];
+function lettersMenu(){
+  say('בואו נכיר את האותיות של האנגלית! קודם שומעים, אחר כך אומרים.','Let\'s learn the ABC!');
+  view(navBar('ABC – האותיות',home),
+    el('div',{class:'grid'},LGROUPS.map((g,gi)=>{
+      const s=LST.map((_,k)=>S.stars[`l${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
+      return el('button',{class:'tile-btn',onclick:()=>lettersGroup(gi)},el('span',{class:'ic'},['🍎','🐟','🌙','🍕','☂️'][gi]),el('div',{class:'en',style:'font-weight:600'},lgTitle(g)),el('div',{class:'st'},s===LST.length*3?'🏆':`${s}/${LST.length*3} ⭐`));
+    })));
+}
+function lettersGroup(gi){
+  say(`אותיות ${lgTitle(LGROUPS[gi])}. מתחילים מתחנה 1!`,'Let\'s go!');
+  view(navBar(lgTitle(LGROUPS[gi]),lettersMenu),
+    el('div',{class:'grid'},LST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openLetStation(gi,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`l${gi}_${si}`]||0))))));
+}
+function openLetStation(gi,si){
+  const st=LST[si],g=LGROUPS[gi];
+  const c=el('div');
+  view(navBar(`${si+1}. ${st.he}`,()=>lettersGroup(gi)),c);
+  say('',null);
+  $('#bubble').innerHTML=`<div>${st.he}</div>`;
+  st.f(c,{letters:LET.slice(g[0],g[1]),finish:n=>finishScreen(c,`l${gi}_${si}`,n,{again:()=>openLetStation(gi,si),menu:()=>lettersGroup(gi),next:si<LST.length-1?()=>openLetStation(gi,si+1):null})});
 }
 
 /* ---------- Words ---------- */
