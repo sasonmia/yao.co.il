@@ -59,3 +59,7 @@ S3, Lambda ו-DynamoDB (כל הנתונים) יושבים בתל אביב. Cloud
 3. `.\dns.ps1 cert`: מבקש certificate ב-us-east-1, מוסיף את רשומות האימות וממתין עד שהוא מונפק. מדפיס `CERT_ARN`.
 4. `$env:DOMAIN="yao.co.il"; $env:CERT_ARN="<ARN>"; .\deploy.ps1` מצמיד את הדומיין ל-CloudFront.
 5. `.\dns.ps1 records`: מפנה את `yao.co.il` ו-`www.yao.co.il` ל-CloudFront.
+
+
+## שמירת הדומיין בפריסות
+כשמריצים `deploy.ps1` עם `$env:DOMAIN` ו-`$env:CERT_ARN`, הערכים נשמרים בקובץ `.yuli-domain` (לא עולה ל-git). פריסות הבאות משתמשות בהם אוטומטית, גם בלי להגדיר משתנים.

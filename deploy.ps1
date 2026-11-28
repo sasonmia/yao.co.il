@@ -23,6 +23,14 @@ aws sts get-caller-identity --region $Region | Out-Null; Check "aws sts get-call
 $secret   = NewKey '.yuli-secret' 32
 $adminKey = NewKey '.yuli-admin-key' 24
 
+# Remember the domain settings: set DOMAIN/CERT_ARN once, later deploys reuse them (so the domain is never dropped by mistake).
+$domFile = '.yuli-domain'
+if ($env:DOMAIN -and $env:CERT_ARN) { "$($env:DOMAIN)`n$($env:CERT_ARN)" | Set-Content $domFile }
+elseif (-not $env:DOMAIN -and -not $env:CERT_ARN -and (Test-Path $domFile)) {
+  $saved = Get-Content $domFile
+  if ($saved.Count -ge 2) { $env:DOMAIN = $saved[0].Trim(); $env:CERT_ARN = $saved[1].Trim(); Write-Host "Using saved domain: $($env:DOMAIN)" }
+}
+
 # Only pass parameters that have a value (empty ones fall back to the template defaults).
 $params = @("TokenSecret=$secret", "AdminKey=$adminKey")
 if ($env:DOMAIN)      { $params += "DomainName=$($env:DOMAIN)" }
