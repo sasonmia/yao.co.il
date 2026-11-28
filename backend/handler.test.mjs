@@ -53,6 +53,10 @@ r = await call('PUT', '/api/progress', { key: 'w0_1', stars: 2, miss: ['red', 'b
 assert.equal(r.code, 200); assert.equal(r.stars.w0_1, 2);
 assert.equal((await call('PUT', '/api/progress', { key: 'w0_1', stars: 1 }, tok)).stars.w0_1, 2);
 assert.equal((await call('PUT', '/api/progress', { key: 'w0_1', stars: 7 }, tok)).code, 400);
+// grade level
+assert.equal((await call('PUT', '/api/progress', { level: '9' }, tok)).code, 400);
+assert.equal((await call('PUT', '/api/progress', { level: '2' }, tok)).code, 200);
+assert.equal((await call('GET', '/api/me', undefined, tok)).level, '2');
 r = await call('GET', '/api/me', null, tok);
 assert.equal(r.name, 'Dana_1'); assert.ok(!JSON.stringify(r).includes('hash')); assert.ok(!JSON.stringify(r).includes('parent@'), 'email is not echoed to the client');
 // admin table
@@ -60,7 +64,7 @@ assert.equal((await call('GET', '/api/admin/users')).code, 401);
 assert.equal((await call('GET', '/api/admin/users', null, null, { headers: { 'x-admin-key': 'wrong-key-wrong-key' } })).code, 401);
 r = await call('GET', '/api/admin/users', null, null, admin);
 assert.equal(r.users.length, 1);
-assert.deepEqual(Object.keys(r.users[0]).sort(), ['active', 'created', 'email', 'freeAccess', 'lastLogin', 'status', 'totalStars', 'username']);
+assert.deepEqual(Object.keys(r.users[0]).sort(), ['active', 'created', 'email', 'freeAccess', 'lastLogin', 'level', 'status', 'totalStars', 'username']);
 assert.equal(r.users[0].email, 'parent@example.com'); assert.equal(r.users[0].active, true); assert.equal(r.users[0].totalStars, 2);
 // legacy accounts (Hebrew name, no email, status pending) still work and show as approved
 db.set('דנה', { user: 'דנה', name: 'דנה', salt: 's', hash: (await (await import('node:util')).promisify((await import('node:crypto')).scrypt)('secret1', 's', 32)).toString('hex'), status: 'pending', stars: {}, log: [], weak: {}, created: t, v: 0 });

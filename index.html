@@ -150,15 +150,15 @@ const starsFrom=(g,t)=>{const r=g/t;return r>=.9?3:r>=.6?2:1};
 let DB={users:{},last:''};
 try{DB=Object.assign(DB,JSON.parse(localStorage.getItem('yuli_users')||'{}'))}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('ollie_g4')||'null');if(old&&old.name&&!DB.users[old.name])DB.users[old.name]={stars:old.stars||{}}}catch(e){}
-let S={name:'',stars:{}};
+let S={name:'',stars:{},level:''};
 const saveDB=()=>{try{localStorage.setItem('yuli_users',JSON.stringify(DB))}catch(e){}};
-const save=()=>{if(S.name){DB.users[S.name]={stars:S.stars};DB.last=S.name}saveDB()};
+const save=()=>{if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||''};DB.last=S.name}saveDB()};
 function loginAs(n){
   n=(n||'').replace(/\s+/g,' ').trim().slice(0,20);if(!n)return;
   const ex=Object.keys(DB.users).find(k=>k.toLowerCase()===n.toLowerCase());if(ex)n=ex;
-  S={name:n,stars:(DB.users[n]&&DB.users[n].stars)||{}};save();home();
+  S={name:n,stars:(DB.users[n]&&DB.users[n].stars)||{},level:(DB.users[n]&&DB.users[n].level)||''};save();home();
 }
-function logout(){setToken('');S={name:'',stars:{}};DB.last='';saveDB();home()}
+function logout(){setToken('');S={name:'',stars:{},level:''};DB.last='';saveDB();home()}
 /* ---------- Optional server mode (AWS): enabled automatically when /api/health answers ---------- */
 let SERVER=false,TOKEN='',missBuf=[];
 try{TOKEN=localStorage.getItem('yuli_tok')||''}catch(e){}
@@ -182,7 +182,7 @@ async function serverLogin(name,password,errBox){
   name=(name||'').replace(/\s+/g,' ').trim();
   try{
     const r=await api('/login',{method:'POST',body:JSON.stringify({username:name,password})});
-    setToken(r.token);S={name:r.name,stars:r.stars||{}};
+    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv};if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
     const local=DB.users[r.name]||DB.users[name];            // upload progress made on this device before
     if(local&&local.stars){const up={};for(const [k,v] of Object.entries(local.stars))if((S.stars[k]||0)<v){up[k]=v;S.stars[k]=v}
       if(Object.keys(up).length)api('/progress',{method:'PUT',body:JSON.stringify({merge:up})}).catch(()=>{})}
@@ -519,6 +519,22 @@ function privacy(){
     el('p',{},'האתר הוא כלי תרגול עצמאי ואינו אתר רשמי של משרד החינוך. הסרטונים בעמוד "סרטוני משרד החינוך" נפתחים באתר YouTube.')));
 }
 
+/* ---------- Grade level ---------- */
+const LEVELS=[['1','כיתה א׳','🐣'],['2','כיתה ב׳','🐥'],['3','כיתה ג׳','🦊'],['4','כיתה ד׳','🦉'],['5','כיתה ה׳','🚀'],['6','כיתה ו׳','🏆']];
+const lvName=l=>(LEVELS.find(x=>x[0]===l)||[,''])[1];
+const wordLimit=l=>l==='1'?5:l==='2'?10:20;          // number of word groups (10 words each)
+function setLevel(l){
+  S.level=l;save();
+  if(SERVER&&TOKEN)api('/progress',{method:'PUT',body:JSON.stringify({level:l})}).catch(e=>{if(e.status===401)setToken('')});
+  home();
+}
+function levelPicker(){
+  say('באיזו כיתה אתם? בחרו, ואני אכין לכם משימות מתאימות.',null,true);
+  view(el('div',{class:'lesson'},el('h3',{style:'text-align:center'},'באיזו כיתה אתם?'),el('p',{style:'text-align:center'},'בחרו את הכיתה שלכם, ונתאים את המשימות. אפשר לשנות בכל רגע.')),
+    el('div',{class:'grid'},LEVELS.map(([k,t,ic])=>el('button',{class:'tile-btn'+(S.level===k?' on':''),onclick:()=>setLevel(k)},el('span',{class:'ic'},ic),el('div',{style:'font-weight:600'},t)))),
+    S.level?el('div',{class:'row'},el('button',{class:'btn ghost',onclick:home},'חזרה')):null);
+}
+
 /* ---------- Home ---------- */
 function home(){
   if(!S.name&&SERVER){
@@ -561,21 +577,26 @@ function home(){
     setTimeout(()=>inp.focus(),50);
     return;
   }
+  if(!S.level)return levelPicker();
   const total=sum('l')+sum('w')+sum('g')+sum('p');
   const name=S.name;
   say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null,true);
-  const wp=Math.round(sum('w')/600*100),gp=Math.round(sum('g')/60*100);
+  const L=+S.level,wl=wordLimit(S.level);
+  const wp=Math.round(sum('w')/(wl*30)*100),gp=Math.round(sum('g')/60*100);
+  const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
+  const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(sum('l')/108*100));
+  const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · 10 תחנות תרגול`,wp);
+  const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
+  const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
+  const cTalk=bigCard(freeTalk,'💬','בואו נדבר עם Yuli','שיחה קצרה באנגלית – בקול או בהקלדה');
+  const cVid=bigCard(videos,'🎬','סרטונים של משרד החינוך','לצפייה משותפת של ילדים והורים');
+  const cards=L===1?[cABC,cWords,cVid]:L===2?[cABC,cWords,cTalk,cVid]:L===3?[cWords,cGram,cTalk,cABC,cVid]:[cWords,cGram,cPrac,cTalk,cVid,cABC];
   const nameForm=null;
   view(
     nameForm,
-    el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:logout},'👤 '+name+' · החלפה'),el('span',{class:'pill'},'⭐ '+total)),
-    el('div',{class:'hero'},
-      el('button',{class:'big-card',onclick:lettersMenu},el('span',{class:'ic'},'🔡'),el('span',{style:'flex:1'},el('b',{},'ABC – האותיות באנגלית'),el('small',{},'לכיתות א׳–ב׳ · שומעים את האותיות ואיך אומרים אותן'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('l')/108*100)}%`})))),
-      el('button',{class:'big-card',onclick:wordsMenu},el('span',{class:'ic'},'🔤'),el('span',{style:'flex:1'},el('b',{},'200 המילים הראשונות'),el('small',{},'Pre-A1 · 20 מקבצים × 10 מילים · 10 תחנות תרגול'),el('div',{class:'bar'},el('i',{style:`width:${wp}%`})))),
-      el('button',{class:'big-card',onclick:grammarMenu},el('span',{class:'ic'},'🧩'),el('span',{style:'flex:1'},el('b',{},'דקדוק ראשון'),el('small',{},'A1 · TO BE, הווה פשוט, ציווי, and / but / or'),el('div',{class:'bar'},el('i',{style:`width:${gp}%`})))),
-      el('button',{class:'big-card',onclick:practiceMenu},el('span',{class:'ic'},'📝'),el('span',{style:'flex:1'},el('b',{},'תרגול בסגנון מבחן'),el('small',{},'ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('p')/30*100)}%`})))),
-      el('button',{class:'big-card',onclick:freeTalk},el('span',{class:'ic'},'💬'),el('span',{},el('b',{},'בואו נדבר עם Yuli'),el('small',{},'שיחה קצרה באנגלית – בקול או בהקלדה'))),
-      el('button',{class:'big-card',onclick:videos},el('span',{class:'ic'},'🎬'),el('span',{},el('b',{},'סרטונים של משרד החינוך'),el('small',{},'לצפייה משותפת של ילדים והורים')))),
+    el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:logout},'👤 '+name+' · החלפה'),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
+    el('div',{class:'hero'},cards),
+    (L>=5?el('div',{class:'note'},'התוכן לכיתה זו עדיין בהכנה. בינתיים מוצג תוכן כיתה ד׳.'):null),
     el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
 }
 
@@ -825,7 +846,7 @@ function openLetStation(gi,si){
 function wordsMenu(){
   say('בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-10 תחנות!','Pick a word group.');
   view(navBar('200 מילים',home),
-    el('div',{class:'grid'},CH.map((ch,ci)=>{
+    el('div',{class:'grid'},CH.slice(0,wordLimit(S.level)).map((ch,ci)=>{
       const s=Array.from({length:10},(_,si)=>S.stars[`w${ci}_${si}`]||0).reduce((a,b)=>a+b,0);
       return el('button',{class:'tile-btn',onclick:()=>chunkMenu(ci)},el('span',{class:'ic'},ch.i),el('div',{},`${ci+1}. ${ch.t}`),el('div',{class:'st'},s===30?'🏆':`${s}/30 ⭐`));
     })));
@@ -1079,7 +1100,7 @@ function videos(){
 (async()=>{
   await detectServer();
   if(SERVER){
-    if(TOKEN){try{const r=await api('/me');S={name:r.name,stars:r.stars||{}};save();return home()}catch(e){if(e.status===401)setToken('')}}
+    if(TOKEN){try{const r=await api('/me');S={name:r.name,stars:r.stars||{},level:r.level||(DB.users[r.name]&&DB.users[r.name].level)||''};save();return home()}catch(e){if(e.status===401)setToken('')}}
     return home();
   }
   if(DB.last&&DB.users[DB.last])loginAs(DB.last);else home();

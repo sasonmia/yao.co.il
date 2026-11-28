@@ -50,7 +50,7 @@
   </div>
 </main>
 <script>
-const COLS=[['username','username'],['email','email'],['status','status'],['active','active'],['freeAccess','freeAccess'],['totalStars','totalStars'],['created','created'],['lastLogin','lastLogin'],['actions','actions']];
+const COLS=[['username','username'],['email','email'],['level','grade'],['status','status'],['active','active'],['freeAccess','freeAccess'],['totalStars','totalStars'],['created','created'],['lastLogin','lastLogin'],['actions','actions']];
 let KEY='',USERS=[],sortBy='created',sortDir=-1;
 const $=id=>document.getElementById(id);
 const fmt=t=>t?new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'–';
@@ -79,6 +79,7 @@ function render(){
     const td=(c,t)=>{const e=document.createElement('td');if(c)e.className=c;e.textContent=t;tr.appendChild(e);return e};
     td('',u.username);
     td('',u.email||'–');
+    td('',u.level||'–');
     const s=td('','');const pill=document.createElement('span');pill.className='pill '+u.status;pill.textContent=u.status;s.appendChild(pill);
     td(u.active?'yes':'no',u.active?'true':'false');
     td(u.freeAccess?'yes':'no',u.freeAccess?'true':'false');

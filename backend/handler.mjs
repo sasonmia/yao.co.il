@@ -48,6 +48,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
 
   const publicView = (it) => ({
     name: it.name,
+    level: it.level || '',
     stars: it.stars || {},
     created: it.created,
     updated: it.updated,
@@ -57,6 +58,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
   const adminRow = (it) => ({
     username: it.name,
     email: it.email || '',
+    level: it.level || '',
     status: blocked(it) ? 'rejected' : 'approved',   // legacy "pending" accounts count as approved
     active: !!it.lastLogin && now() - it.lastLogin <= ACTIVE_MS,
     freeAccess: !!it.freeAccess,
@@ -113,11 +115,14 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
   async function progress(user, body) {
     const key = body.key, stars = body.stars;
     if (key !== undefined && (!KEY_RE.test(String(key)) || !Number.isInteger(stars) || stars < 1 || stars > 3)) return json(400, { error: 'bad_input' });
+    const level = body.level;
+    if (level !== undefined && !/^[1-6]$/.test(String(level))) return json(400, { error: 'bad_input' });
     const merge = body.merge && typeof body.merge === 'object' ? Object.entries(body.merge) : [];
     if (merge.length > 400) return json(400, { error: 'bad_input' });
     const miss = Array.isArray(body.miss) ? body.miss.filter((w) => typeof w === 'string' && WORD_RE.test(w)).slice(0, 20) : [];
     const res = await mutate(user, (it) => {
       it.stars ||= {}; it.log ||= []; it.weak ||= {};
+      if (level !== undefined) it.level = String(level);
       for (const [k, v] of merge) if (KEY_RE.test(k) && Number.isInteger(v) && v >= 1 && v <= 3) it.stars[k] = Math.max(it.stars[k] || 0, v);
       if (key !== undefined) {
         it.stars[key] = Math.max(it.stars[key] || 0, stars);
