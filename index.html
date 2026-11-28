@@ -570,7 +570,7 @@ function home(){
     nameForm,
     el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:logout},'👤 '+name+' · החלפה'),el('span',{class:'pill'},'⭐ '+total)),
     el('div',{class:'hero'},
-      el('button',{class:'big-card',onclick:lettersMenu},el('span',{class:'ic'},'🔡'),el('span',{style:'flex:1'},el('b',{},'ABC – האותיות באנגלית'),el('small',{},'לכיתות א׳–ב׳ · שומעים את האותיות ואיך אומרים אותן'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('l')/90*100)}%`})))),
+      el('button',{class:'big-card',onclick:lettersMenu},el('span',{class:'ic'},'🔡'),el('span',{style:'flex:1'},el('b',{},'ABC – האותיות באנגלית'),el('small',{},'לכיתות א׳–ב׳ · שומעים את האותיות ואיך אומרים אותן'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('l')/99*100)}%`})))),
       el('button',{class:'big-card',onclick:wordsMenu},el('span',{class:'ic'},'🔤'),el('span',{style:'flex:1'},el('b',{},'200 המילים הראשונות'),el('small',{},'Pre-A1 · 20 מקבצים × 10 מילים · 10 תחנות תרגול'),el('div',{class:'bar'},el('i',{style:`width:${wp}%`})))),
       el('button',{class:'big-card',onclick:grammarMenu},el('span',{class:'ic'},'🧩'),el('span',{style:'flex:1'},el('b',{},'דקדוק ראשון'),el('small',{},'A1 · TO BE, הווה פשוט, ציווי, and / but / or'),el('div',{class:'bar'},el('i',{style:`width:${gp}%`})))),
       el('button',{class:'big-card',onclick:practiceMenu},el('span',{class:'ic'},'📝'),el('span',{style:'flex:1'},el('b',{},'תרגול בסגנון מבחן'),el('small',{},'ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים'),el('div',{class:'bar'},el('i',{style:`width:${Math.round(sum('p')/30*100)}%`})))),
@@ -703,8 +703,48 @@ function lettersMenu(){
     el('div',{class:'grid'},LGROUPS.map((g,gi)=>{
       const s=LST.map((_,k)=>S.stars[`l${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
       return el('button',{class:'tile-btn',onclick:()=>lettersGroup(gi)},el('span',{class:'ic'},['🍎','🐟','🌙','🍕','☂️'][gi]),el('div',{class:'en',style:'font-weight:600'},lgTitle(g)),el('div',{class:'st'},s===LST.length*3?'🏆':`${s}/${LST.length*3} ⭐`));
-    })));
+    }),el('button',{class:'tile-btn',onclick:lettersAll},el('span',{class:'ic'},'🔤'),el('div',{class:'en',style:'font-weight:600'},'A–Z'),el('small',{},'כל ה-ABC ביחד'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l5_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐'))));
 }
+function lettersAll(){
+  say('עכשיו כל ה-ABC ביחד!','Now the whole ABC!');
+  view(navBar('A–Z',lettersMenu),el('div',{class:'grid'},ALLST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openAllStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l5_'+si]||0))))));
+}
+function openAllStation(si){
+  const st=ALLST[si],c=el('div');
+  view(navBar(`${si+1}. ${st.he}`,lettersAll),c);
+  say(st.he,null,true);
+  st.f(c,{letters:LET,finish:n=>finishScreen(c,'l5_'+si,n,{again:()=>openAllStation(si),menu:lettersAll,next:si<ALLST.length-1?()=>openAllStation(si+1):null})});
+}
+function stAllHear(c,x){
+  let timer=null,played=false;
+  const cells=LET.map((l,k)=>el('button',{class:'opt',dir:'ltr',type:'button',onclick:()=>speak(l[1],.6)},lgBig(l)));
+  const play=()=>{
+    clearTimeout(timer);played=false;let k=0;
+    const step=()=>{cells.forEach(b=>b.classList.remove('ok'));if(k>=LET.length){played=true;fin.hidden=false;return}
+      cells[k].classList.add('ok');cells[k].scrollIntoView({block:'nearest'});speak(LET[k][1],.6);k++;timer=setTimeout(step,1100)};
+    step();
+  };
+  const fin=el('button',{class:'btn sun',hidden:'',onclick:()=>{clearTimeout(timer);x.finish(3)}},'סיימתי! ⭐');
+  c.replaceChildren(el('div',{class:'opts three',style:'grid-template-columns:repeat(4,1fr)'},cells),
+    el('div',{class:'note'},'לחצו על אות כדי לשמוע אותה, או על ▶ כדי לשמוע את כל ה-ABC לפי הסדר.'),
+    el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn',onclick:play},'▶ שמעו את כל ה-ABC'),fin));
+}
+function stAllNext(c,x){
+  const qs=shuffle(LET.slice(0,25)).slice(0,8).map(l=>{const n=LET[LET.indexOf(l)+1];
+    return mkq(P(`<div style="font-size:20px">איזו אות באה אחרי ${l[0]}?</div><div class="en" dir="ltr" style="font-size:56px;font-weight:600">${l[0]} ➜ ?</div>`,l[1]),[n,...lOthers(n,3).filter(o=>o[0]!==l[0]).slice(0,3)].map(o=>o[0]),0,{say:n[1]})});
+  runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
+}
+function stAllMiss(c,x){
+  const qs=shuffle(Array.from({length:22},(_,i)=>i)).slice(0,8).map(i=>{const seq=LET.slice(i,i+4).map(l=>l[0]),m=1+Math.floor(Math.random()*2),a=LET[i+m];
+    const shown=seq.map((l,k)=>k===m?'_':l).join(' ');
+    return mkq(P(`<div style="font-size:20px">איזו אות חסרה?</div><div class="en" dir="ltr" style="font-size:48px;font-weight:600">${shown}</div>`),[a,...lOthers(a,3)].map(o=>o[0]),0,{say:a[1]})});
+  runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
+}
+const ALLST=[
+ {n:'The whole ABC',he:'שומעים את כל ה-ABC לפי הסדר',i:'🎵',f:stAllHear},
+ {n:'What comes next?',he:'איזו אות באה אחרי?',i:'➡️',f:stAllNext},
+ {n:'Missing letter',he:'איזו אות חסרה?',i:'🧩',f:stAllMiss}
+];
 function lettersGroup(gi){
   say(`אותיות ${lgTitle(LGROUPS[gi])}. מתחילים מתחנה 1!`,'Let\'s go!');
   view(navBar(lgTitle(LGROUPS[gi]),lettersMenu),
@@ -714,8 +754,7 @@ function openLetStation(gi,si){
   const st=LST[si],g=LGROUPS[gi];
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>lettersGroup(gi)),c);
-  say('',null);
-  $('#bubble').innerHTML=`<div>${st.he}</div>`;
+  say(st.he,null,true);
   st.f(c,{letters:LET.slice(g[0],g[1]),finish:n=>finishScreen(c,`l${gi}_${si}`,n,{again:()=>openLetStation(gi,si),menu:()=>lettersGroup(gi),next:si<LST.length-1?()=>openLetStation(gi,si+1):null})});
 }
 
