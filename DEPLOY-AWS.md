@@ -50,3 +50,12 @@ S3, Lambda ו-DynamoDB (כל הנתונים) יושבים בתל אביב. Cloud
 - **דף ניהול:** `/admin.html`, נכנסים עם מפתח הניהול מהקובץ `.yuli-admin-key`. הטבלה (שדות באנגלית): `username`, `email`, `status` (approved/rejected, כאשר rejected הוא חסום), `active` (נכנס ב-30 הימים האחרונים), `freeAccess` (כניסה ללא תשלום, ברירת מחדל true), `totalStars`, `created`, `lastLogin`. אפשר לחסום ולשחרר משתמש ולהפעיל או לבטל `freeAccess`. משתמש חסום מאבד גישה מיד.
 - **אין שליחת מיילים** (אין SES): ההרשמה לא תלויה בשום אישור.
 - **הרצת בדיקות:** `node backend/handler.test.mjs`.
+
+
+## חיבור הדומיין yao.co.il דרך AWS (Route 53)
+**לפני שמתחילים:** אם לדומיין יש מייל (MX) או שירותים אחרים ב-DNS, צריך להעתיק את הרשומות ל-Route 53 לפני החלפת ה-nameservers, אחרת הם יפסיקו לעבוד. עלות: Route 53 hosted zone בערך 0.5 דולר לחודש, ו-ACM חינם.
+1. `.\dns.ps1 zone`: יוצר hosted zone ומדפיס 4 nameservers.
+2. ב-LiveDNS: בטופס ה-nameservers של yao.co.il מחליפים את הקיימים ב-4 שהודפסו (בלי IP). ההתפשטות יכולה לקחת עד 24 שעות (LiveDNS מעדכן 7 פעמים ביום).
+3. `.\dns.ps1 cert`: מבקש certificate ב-us-east-1, מוסיף את רשומות האימות וממתין עד שהוא מונפק. מדפיס `CERT_ARN`.
+4. `$env:DOMAIN="yao.co.il"; $env:CERT_ARN="<ARN>"; .\deploy.ps1` מצמיד את הדומיין ל-CloudFront.
+5. `.\dns.ps1 records`: מפנה את `yao.co.il` ו-`www.yao.co.il` ל-CloudFront.
