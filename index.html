@@ -188,18 +188,23 @@ async function serverLogin(name,password,errBox){
       if(Object.keys(up).length)api('/progress',{method:'PUT',body:JSON.stringify({merge:up})}).catch(()=>{})}
     save();home();
   }catch(e){
-    const m={400:'שם משתמש: 2–20 תווים. סיסמה: 6 תווים לפחות.',401:'שם המשתמש או הסיסמה לא נכונים.',429:'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
+    const m={400:'מלאו שם משתמש וסיסמה (6 תווים לפחות).',401:'שם המשתמש או הסיסמה לא נכונים.',429:'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
     errBox.className='fb';
-    errBox.textContent=e.data&&e.data.error==='pending'?'⏳ החשבון עדיין ממתין לאישור של מנהל האתר. נסו שוב אחרי שיאושר.':e.data&&e.data.error==='rejected'?'הבקשה לפתיחת החשבון לא אושרה. אפשר לפנות למנהל האתר.':'🙂 '+m;
+    errBox.textContent=e.data&&e.data.error==='rejected'?'החשבון הזה נחסם. אפשר לפנות למנהל האתר.':'🙂 '+m;
   }
 }
-async function serverRegister(name,password,errBox,done){
-  name=(name||'').replace(/\s+/g,' ').trim();
+async function serverRegister(name,email,password,errBox){
+  name=(name||'').trim();email=(email||'').trim();
   try{
-    await api('/register',{method:'POST',body:JSON.stringify({username:name,password})});
-    done();
+    await api('/register',{method:'POST',body:JSON.stringify({username:name,email,password})});
+    return serverLogin(name,password,errBox);          // registered: log in right away
   }catch(e){
-    const m={400:'שם משתמש: 2–20 תווים (בלי < > & " \' / \\). סיסמה: 6 תווים לפחות.',409:'שם המשתמש כבר תפוס. בחרו שם אחר.',429:'יותר מדי ניסיונות. נסו שוב עוד מעט.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
+    const code=e.data&&e.data.error;
+    const m=code==='bad_username'?'שם המשתמש חייב להיות באנגלית: 3–20 תווים, אותיות a-z, ספרות, ‎_ . -‎ (בלי רווחים).'
+      :code==='bad_email'?'כתובת המייל לא תקינה.'
+      :code==='bad_password'?'הסיסמה חייבת להכיל 6 תווים לפחות.'
+      :e.status===409?'שם המשתמש כבר תפוס. בחרו שם אחר.'
+      :e.status===429?'יותר מדי ניסיונות. נסו שוב עוד מעט.':'אין חיבור לשרת. נסו שוב עוד רגע.';
     errBox.className='fb';errBox.textContent='🙂 '+m;
   }
 }
@@ -509,7 +514,7 @@ function finishScreen(c,key,st,ctrl){
 function privacy(){
   say('כמה מילים על פרטיות');
   view(navBar('פרטיות',home),el('div',{class:'lesson'},el('h3',{},'פרטיות'),
-    el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרים הקלטות קול, כתובות מייל או שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
+    el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, כתובת המייל, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרים הקלטות קול, כתובות מייל או שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
     el('p',{},'כשלוחצים על 🎤, הדפדפן מבקש רשות להשתמש במיקרופון. בדפדפנים מסוימים (למשל Chrome) הקול מועבר לשירות זיהוי הדיבור של חברת הדפדפן לצורך תמלול. מומלץ שהורה יאשר שימוש במיקרופון. אפשר להשתמש באתר גם בלי מיקרופון, בהקלדה.'),
     el('p',{},'האתר הוא כלי תרגול עצמאי ואינו אתר רשמי של משרד החינוך. הסרטונים בעמוד "סרטוני משרד החינוך" נפתחים באתר YouTube.')));
 }
@@ -519,30 +524,29 @@ function home(){
   if(!S.name&&SERVER){
     say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.',null,true);
     const mode=window.__authMode||'login';
-    const un=el('input',{class:'text',type:'text',maxlength:'20',placeholder:'שם משתמש',autocomplete:'username',style:'width:100%;box-sizing:border-box;font-family:inherit'});
+    const un=el('input',{class:'text',type:'text',maxlength:'20',placeholder:mode==='register'?'שם משתמש באנגלית (a-z, 0-9)':'שם משתמש',autocomplete:'username',dir:'ltr',style:'width:100%;box-sizing:border-box;font-family:inherit'});
     const pw=el('input',{class:'text',type:'password',maxlength:'64',placeholder:'סיסמה (6 תווים לפחות)',autocomplete:mode==='login'?'current-password':'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'});
+    const em=mode==='register'?el('input',{class:'text',type:'email',maxlength:'100',placeholder:'מייל (של ההורה)',autocomplete:'email',dir:'ltr',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
     const pw2=mode==='register'?el('input',{class:'text',type:'password',maxlength:'64',placeholder:'הקלידו שוב את הסיסמה',autocomplete:'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
     const err=el('div',{class:'fb'});
     const tab=(m,t)=>el('button',{type:'button',class:'btn'+(mode===m?'':' ghost'),style:'flex:1',onclick:()=>{window.__authMode=m;home()}},t);
-    const form=el('form',{onsubmit:e=>{
+    const form=el('form',{novalidate:'',onsubmit:e=>{
         e.preventDefault();err.textContent='';err.className='fb';
         if(mode==='login')return serverLogin(un.value,pw.value,err);
+        if(!/^[A-Za-z0-9_.-]{3,20}$/.test(un.value.trim())){err.textContent='🙂 שם המשתמש חייב להיות באנגלית: 3–20 תווים (a-z, ספרות, _ . -), בלי רווחים.';return}
+        if(!em.value.trim()){err.textContent='🙂 נא למלא כתובת מייל.';return}
         if(pw.value!==pw2.value){err.textContent='🙂 הסיסמאות לא זהות.';return}
-        serverRegister(un.value,pw.value,err,()=>{
-          view(el('div',{class:'lesson'},el('h3',{},'✅ הבקשה נשלחה'),
-            el('p',{},'פתחנו עבורך בקשה לחשבון. מנהל האתר יאשר אותה, ואז אפשר להיכנס עם שם המשתמש והסיסמה.'),
-            el('div',{class:'row'},el('button',{class:'btn',type:'button',onclick:()=>{window.__authMode='login';home()}},'לדף הכניסה'))));
-        });
+        serverRegister(un.value,em.value,pw.value,err);
       }},
-      un,pw,pw2,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},mode==='login'?'כניסה':'שליחת בקשה')),err);
+      un,em,pw,pw2,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},mode==='login'?'כניסה':'הרשמה')),err);
     view(el('div',{class:'lesson'},
         el('div',{style:'font-size:56px;text-align:center'},'🦉'),
         el('h3',{style:'text-align:center'},'יולי – אתר לימוד אנגלית לילדים'),
         el('p',{style:'text-align:center'},'אתר לימודי לילדים: 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
-        el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים בלבד. משתמש חדש צריך אישור של מנהל האתר.')),
+        el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש באנגלית, מייל וסיסמה.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
         el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש')),form),
-      el('div',{class:'note'},'מומלץ להשתמש בשם פרטי או בכינוי, בלי שם משפחה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
+      el('div',{class:'note'},'מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
     setTimeout(()=>un.focus(),50);
     return;
   }

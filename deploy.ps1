@@ -46,5 +46,4 @@ aws cloudfront create-invalidation --distribution-id $dist --paths "/*" | Out-Nu
 Write-Host ""
 Write-Host "Site:  $(Out 'SiteUrl')"
 Write-Host "Admin page: $(Out 'SiteUrl')/admin.html   (admin key is in the file .yuli-admin-key)"
-Write-Host "NOTE: open the SES verification email sent to your Gmail and click the link (needed once, to send approval emails)."
 Write-Host "CNAME for DNS -> $(Out 'CloudFrontDomain')"
