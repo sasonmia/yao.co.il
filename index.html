@@ -700,7 +700,7 @@ const LST=[
 function lettersMenu(){
   say('בואו נכיר את האותיות של האנגלית! קודם שומעים, אחר כך אומרים.','Let\'s learn the ABC!');
   view(navBar('ABC – האותיות',home),
-    el('div',{class:'grid'},LGROUPS.map((g,gi)=>{
+    el('div',{class:'grid',dir:'ltr'},LGROUPS.map((g,gi)=>{
       const s=LST.map((_,k)=>S.stars[`l${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
       return el('button',{class:'tile-btn',onclick:()=>lettersGroup(gi)},el('span',{class:'ic'},['🍎','🐟','🌙','🍕','☂️'][gi]),el('div',{class:'en',style:'font-weight:600'},lgTitle(g)),el('div',{class:'st'},s===LST.length*3?'🏆':`${s}/${LST.length*3} ⭐`));
     }),el('button',{class:'tile-btn',onclick:lettersAll},el('span',{class:'ic'},'🔤'),el('div',{class:'en',style:'font-weight:600'},'A–Z'),el('small',{},'כל ה-ABC ביחד'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l5_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐'))));
@@ -725,7 +725,7 @@ function stAllHear(c,x){
     step();
   };
   const fin=el('button',{class:'btn sun',hidden:'',onclick:()=>{clearTimeout(timer);x.finish(3)}},'סיימתי! ⭐');
-  c.replaceChildren(el('div',{class:'opts three',style:'grid-template-columns:repeat(4,1fr)'},cells),
+  c.replaceChildren(el('div',{class:'opts three',dir:'ltr',style:'grid-template-columns:repeat(4,1fr)'},cells),
     el('div',{class:'note'},'לחצו על אות כדי לשמוע אותה, או על ▶ כדי לשמוע את כל ה-ABC לפי הסדר.'),
     el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn',onclick:play},'▶ שמעו את כל ה-ABC'),fin));
 }
