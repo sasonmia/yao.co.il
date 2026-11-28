@@ -42,6 +42,7 @@
       <button class="sec" id="refresh">Refresh</button>
       <button class="sec" id="signout">Sign out</button>
     </div>
+    <p id="notice" style="font-weight:600"></p>
     <div class="scroll"><table>
       <thead><tr id="head"></tr></thead>
       <tbody id="rows"></tbody>
@@ -81,6 +82,7 @@ function render(){
     td('',u.email||'–');
     td('',u.level||'–');
     const s=td('','');const pill=document.createElement('span');pill.className='pill '+u.status;pill.textContent=u.status;s.appendChild(pill);
+    if(u.resetRequested){const rp=document.createElement('span');rp.className='pill rejected';rp.style.marginLeft='6px';rp.textContent='reset requested';s.appendChild(rp)}
     td(u.active?'yes':'no',u.active?'true':'false');
     td(u.freeAccess?'yes':'no',u.freeAccess?'true':'false');
     td('',String(u.totalStars));
@@ -90,6 +92,17 @@ function render(){
     if(u.status==='rejected')b('Unblock','ok',()=>upd(u,{status:'approved'}));
     else b('Block','bad',()=>upd(u,{status:'rejected'}));
     b(u.freeAccess?'Remove free':'Give free','sec',()=>upd(u,{freeAccess:!u.freeAccess}));
+    b('Reset password','sec',async()=>{
+      if(!confirm('Create a new temporary password for '+u.username+'? The old password will stop working.'))return;
+      try{const r=await api('/admin/user',{method:'PUT',body:JSON.stringify({username:u.username,resetPassword:true})});Object.assign(u,r);delete u.tempPassword;
+        $('notice').textContent='Temporary password for '+u.username+': '+r.tempPassword+'   (send it to '+(u.email||'the parent')+'; shown once)';render()}
+      catch(e){$('msg').textContent='Reset failed.'}
+    });
+    b('Delete','bad',async()=>{
+      if(!confirm('Delete user '+u.username+' and all their progress? This cannot be undone.'))return;
+      try{await api('/admin/user',{method:'PUT',body:JSON.stringify({username:u.username,delete:true})});USERS=USERS.filter(x=>x!==u);$('notice').textContent='Deleted '+u.username+'.';render()}
+      catch(e){$('msg').textContent='Delete failed.'}
+    });
     tb.appendChild(tr);
   });
 }

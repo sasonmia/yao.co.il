@@ -90,6 +90,15 @@ Resources:
         Register:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/register, Method: POST }
+        ResetRequest:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /api/reset-request, Method: POST }
+        Password:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /api/password, Method: PUT }
+        DeleteAccount:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /api/delete-account, Method: POST }
         AdminUsers:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/admin/users, Method: GET }

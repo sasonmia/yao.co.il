@@ -64,6 +64,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     freeAccess: !!it.freeAccess,
     created: it.created || null,
     lastLogin: it.lastLogin || null,
+    resetRequested: !!it.resetRequested,
     totalStars: Object.values(it.stars || {}).reduce((a, b) => a + b, 0),
   });
 
@@ -137,6 +138,33 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     return json(200, { ok: true, stars: res.stars });
   }
 
+  const checkPw = async (it, pw) => validPassword(pw) && safeEq(await hashPw(pw, it.salt), it.hash);
+  const newCreds = async (pw) => { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: await hashPw(pw, salt) }; };
+  const applyCreds = (x, c) => { x.salt = c.salt; x.hash = c.hash; x.fails = 0; x.lockUntil = 0; delete x.resetRequested; };
+  const tempPassword = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let o = ''; for (const b of crypto.randomBytes(10)) o += A[b % A.length]; return o; };
+
+  // "forgot password": records a request for the site owner (no email is sent). Same answer whether or not the account exists.
+  async function resetRequest(body) {
+    const user = keyOf(body.username), email = String(body.email ?? '').trim().toLowerCase();
+    if (validLoginName(user) && validEmail(email)) {
+      const it = await store.get(user);
+      if (it && (it.email || '').toLowerCase() === email) await mutate(user, (x) => { x.resetRequested = now(); });
+    }
+    return json(200, { ok: true });
+  }
+  async function changePassword(user, me, body) {
+    if (!(await checkPw(me, body.oldPassword))) return json(401, { error: 'bad_credentials' });
+    if (!validPassword(body.newPassword)) return json(400, { error: 'bad_password' });
+    const c = await newCreds(body.newPassword);
+    await mutate(user, (x) => applyCreds(x, c));
+    return json(200, { ok: true });
+  }
+  async function deleteAccount(user, me, body) {
+    if (!(await checkPw(me, body.password))) return json(401, { error: 'bad_credentials' });
+    await store.delete(user);
+    return json(200, { ok: true });
+  }
+
   const isAdmin = (event) => {
     const k = event.headers?.['x-admin-key'] || event.headers?.['X-Admin-Key'] || '';
     return !!adminKey && adminKey.length >= 16 && safeEq(k, adminKey);
@@ -157,6 +185,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
 
       if (method === 'POST' && path === '/api/register') return await register(body);
       if (method === 'POST' && path === '/api/login') return await login(body);
+      if (method === 'POST' && path === '/api/reset-request') return await resetRequest(body);
 
       if (path.startsWith('/api/admin/')) {
         if (!isAdmin(event)) return json(401, { error: 'unauthorized' });
@@ -168,11 +197,19 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
           const user = keyOf(body.username);
           if (body.status !== undefined && !STATUSES.includes(body.status)) return json(400, { error: 'bad_input' });
           if (body.freeAccess !== undefined && typeof body.freeAccess !== 'boolean') return json(400, { error: 'bad_input' });
+          if (body.delete === true) {
+            if (!(await store.get(user))) return json(404, { error: 'no_user' });
+            await store.delete(user);
+            return json(200, { ok: true, deleted: true });
+          }
+          let creds = null, temp = null;
+          if (body.resetPassword === true) { temp = tempPassword(); creds = await newCreds(temp); }
           const res = await mutate(user, (it) => {
             if (body.status !== undefined) it.status = body.status;
             if (body.freeAccess !== undefined) it.freeAccess = body.freeAccess;
+            if (creds) applyCreds(it, creds);
           });
-          return res ? json(200, adminRow(res)) : json(404, { error: 'no_user' });
+          return res ? json(200, { ...adminRow(res), ...(temp ? { tempPassword: temp } : {}) }) : json(404, { error: 'no_user' });
         }
         return json(404, { error: 'not_found' });
       }
@@ -185,6 +222,8 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
 
       if (method === 'GET' && path === '/api/me') return json(200, publicView(me));
       if (method === 'PUT' && path === '/api/progress') return await progress(user, body);
+      if (method === 'PUT' && path === '/api/password') return await changePassword(user, me, body);
+      if (method === 'POST' && path === '/api/delete-account') return await deleteAccount(user, me, body);
       return json(404, { error: 'not_found' });
     } catch (e) {
       console.error('handler error', e?.name, e?.message);
@@ -196,7 +235,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
 // ---- DynamoDB adapter (AWS SDK v3 is bundled in the Node.js Lambda runtime) ----
 async function ddbStore(table) {
   const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
-  const { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } = await import('@aws-sdk/lib-dynamodb');
+  const { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand, DeleteCommand } = await import('@aws-sdk/lib-dynamodb');
   const c = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
   return {
     async get(user) { return (await c.send(new GetCommand({ TableName: table, Key: { user } }))).Item || null; },
@@ -207,12 +246,13 @@ async function ddbStore(table) {
       try { await c.send(new PutCommand({ TableName: table, Item: item, ...cond })); return true; }
       catch (e) { if (e.name === 'ConditionalCheckFailedException') return false; throw e; }
     },
+    async delete(user) { await c.send(new DeleteCommand({ TableName: table, Key: { user } })); },
     async list() {
       const out = []; let key;
       do {
         const r = await c.send(new ScanCommand({ TableName: table, ExclusiveStartKey: key,
-          ProjectionExpression: '#u, #n, email, #s, freeAccess, created, lastLogin, stars',
-          ExpressionAttributeNames: { '#u': 'user', '#n': 'name', '#s': 'status' } }));
+          ProjectionExpression: '#u, #n, email, #s, freeAccess, created, lastLogin, stars, #l, resetRequested',
+          ExpressionAttributeNames: { '#u': 'user', '#n': 'name', '#s': 'status', '#l': 'level' } }));
         out.push(...(r.Items || [])); key = r.LastEvaluatedKey;
       } while (key);
       return out;

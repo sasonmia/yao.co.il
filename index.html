@@ -151,7 +151,7 @@ const starsFrom=(g,t)=>{const r=g/t;return easy()?(r>=.8?3:r>=.5?2:1):(r>=.9?3:r
 let DB={users:{},last:''};
 try{DB=Object.assign(DB,JSON.parse(localStorage.getItem('yuli_users')||'{}'))}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('ollie_g4')||'null');if(old&&old.name&&!DB.users[old.name])DB.users[old.name]={stars:old.stars||{}}}catch(e){}
-let S={name:'',stars:{},level:''};
+let S={name:'',stars:{},level:'',email:''};
 const saveDB=()=>{try{localStorage.setItem('yuli_users',JSON.stringify(DB))}catch(e){}};
 const save=()=>{if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||''};DB.last=S.name}saveDB()};
 function loginAs(n){
@@ -183,7 +183,7 @@ async function serverLogin(name,password,errBox){
   name=(name||'').replace(/\s+/g,' ').trim();
   try{
     const r=await api('/login',{method:'POST',body:JSON.stringify({username:name,password})});
-    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv};if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
+    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||''};if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
     const local=DB.users[r.name]||DB.users[name];            // upload progress made on this device before
     if(local&&local.stars){const up={};for(const [k,v] of Object.entries(local.stars))if((S.stars[k]||0)<v){up[k]=v;S.stars[k]=v}
       if(Object.keys(up).length)api('/progress',{method:'PUT',body:JSON.stringify({merge:up})}).catch(()=>{})}
@@ -538,6 +538,45 @@ function levelPicker(){
     S.level?el('div',{class:'row'},el('button',{class:'btn ghost',onclick:home},'חזרה')):null);
 }
 
+/* ---------- Password reset + user management ---------- */
+function resetView(){
+  say('שכחתם סיסמה? מזינים שם משתמש ומייל, ומנהל האתר ישלח סיסמה זמנית.',null,true);
+  const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
+  const un=el('input',Object.assign({type:'text',maxlength:'20',placeholder:'שם משתמש באנגלית',autocomplete:'username',dir:'ltr'},st));
+  const em=el('input',Object.assign({type:'email',maxlength:'100',placeholder:'המייל שהוזן בהרשמה',autocomplete:'email',dir:'ltr'},st));
+  const fb=el('div',{class:'fb'});
+  view(navBar('איפוס סיסמה',()=>{window.__authMode='login';home()}),
+    el('div',{class:'lesson'},el('p',{},'הזינו את שם המשתמש ואת המייל שהוזן בהרשמה. הבקשה תגיע למנהל האתר, והוא ישלח למייל הזה סיסמה זמנית שאפשר להחליף אחרי הכניסה.'),
+      el('form',{novalidate:'',onsubmit:async e=>{e.preventDefault();fb.className='fb';
+        if(!un.value.trim()||!em.value.trim()){fb.textContent='🙂 נא למלא שם משתמש ומייל.';return}
+        try{await api('/reset-request',{method:'POST',body:JSON.stringify({username:un.value.trim(),email:em.value.trim()})});fb.className='fb ok';fb.textContent='✅ הבקשה נשלחה. אם הפרטים נכונים, תתקבל סיסמה זמנית במייל.'}
+        catch(err){fb.textContent='🙂 אין חיבור לשרת. נסו שוב עוד רגע.'}}},un,em,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'שליחת בקשה')),fb)));
+}
+function userPanel(){
+  say('כאן אפשר לנהל את המשתמש.',null,true);
+  const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
+  const msg=el('div',{class:'fb'});
+  const old=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'הסיסמה הנוכחית',autocomplete:'current-password'},st));
+  const nw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'סיסמה חדשה (6 תווים לפחות)',autocomplete:'new-password'},st));
+  const dpw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'הסיסמה, לאישור המחיקה',autocomplete:'current-password'},st));
+  const err=m=>{msg.className='fb';msg.textContent='🙂 '+m};
+  const pwBox=SERVER?el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'החלפת סיסמה'),
+    el('form',{novalidate:'',onsubmit:async e=>{e.preventDefault();
+      if(nw.value.length<6){err('הסיסמה החדשה חייבת להכיל 6 תווים לפחות.');return}
+      try{await api('/password',{method:'PUT',body:JSON.stringify({oldPassword:old.value,newPassword:nw.value})});old.value='';nw.value='';msg.className='fb ok';msg.textContent='✅ הסיסמה הוחלפה.'}
+      catch(x){err(x.status===401?'הסיסמה הנוכחית לא נכונה.':'לא הצלחנו להחליף. נסו שוב.')}}},old,nw,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'החלפת סיסמה')))):null;
+  const delBox=el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'מחיקת משתמש'),
+    el('p',{},'המחיקה מוחקת את המשתמש וכל ההתקדמות שלו ואי אפשר לבטל אותה.'),SERVER?dpw:null,
+    el('div',{class:'row'},el('button',{class:'btn ghost',style:'color:var(--bad)',onclick:async()=>{
+      if(!confirm('למחוק את המשתמש '+S.name+' ואת כל ההתקדמות? אי אפשר לבטל.'))return;
+      if(SERVER){try{await api('/delete-account',{method:'POST',body:JSON.stringify({password:dpw.value})})}catch(x){err(x.status===401?'הסיסמה לא נכונה.':'לא הצלחנו למחוק. נסו שוב.');return}}
+      delete DB.users[S.name];DB.last='';saveDB();logout()}},'🗑️ מחיקת המשתמש')));
+  view(navBar('ניהול משתמש',home),
+    el('div',{class:'lesson'},el('h3',{},'👤 '+S.name),el('p',{},'כיתה: '+lvName(S.level)),
+      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},'🎓 שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'))),
+    pwBox,delBox,msg);
+}
+
 /* ---------- Home ---------- */
 function home(){
   if(!S.name&&SERVER){
@@ -564,7 +603,8 @@ function home(){
         el('p',{style:'text-align:center'},'אתר לימודי לילדים: האותיות של האנגלית (לכיתות א׳–ב׳), 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
         el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש באנגלית, מייל וסיסמה.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
-        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש')),form),
+        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש')),form,
+        mode==='login'?el('div',{style:'margin-top:10px;font-size:13px'},el('a',{href:'#',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit;text-decoration:underline'},'איפוס סיסמה')):null),
       el('div',{class:'note'},'מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
     setTimeout(()=>un.focus(),50);
     return;
@@ -597,7 +637,7 @@ function home(){
   const nameForm=null;
   view(
     nameForm,
-    el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:logout},'👤 '+name+' · החלפה'),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
+    el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש'),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
     el('div',{class:'hero'},cards),
     el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
 }
@@ -1101,7 +1141,7 @@ function videos(){
 (async()=>{
   await detectServer();
   if(SERVER){
-    if(TOKEN){try{const r=await api('/me');S={name:r.name,stars:r.stars||{},level:r.level||(DB.users[r.name]&&DB.users[r.name].level)||''};save();return home()}catch(e){if(e.status===401)setToken('')}}
+    if(TOKEN){try{const r=await api('/me');S={name:r.name,stars:r.stars||{},level:r.level||(DB.users[r.name]&&DB.users[r.name].level)||'',email:r.email||''};save();return home()}catch(e){if(e.status===401)setToken('')}}
     return home();
   }
   if(DB.last&&DB.users[DB.last])loginAs(DB.last);else home();

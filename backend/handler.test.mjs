@@ -9,6 +9,7 @@ const store = {
     if (ev === null ? cur : (!cur || cur.v !== ev)) return false;
     db.set(item.user, JSON.parse(JSON.stringify(item))); return true;
   },
+  async delete(u) { db.delete(u); },
   async list() { return [...db.values()].map((x) => JSON.parse(JSON.stringify(x))); },
 };
 let t = 1_700_000_000_000;
@@ -64,7 +65,7 @@ assert.equal((await call('GET', '/api/admin/users')).code, 401);
 assert.equal((await call('GET', '/api/admin/users', null, null, { headers: { 'x-admin-key': 'wrong-key-wrong-key' } })).code, 401);
 r = await call('GET', '/api/admin/users', null, null, admin);
 assert.equal(r.users.length, 1);
-assert.deepEqual(Object.keys(r.users[0]).sort(), ['active', 'created', 'email', 'freeAccess', 'lastLogin', 'level', 'status', 'totalStars', 'username']);
+assert.deepEqual(Object.keys(r.users[0]).sort(), ['active', 'created', 'email', 'freeAccess', 'lastLogin', 'level', 'resetRequested', 'status', 'totalStars', 'username']);
 assert.equal(r.users[0].email, 'parent@example.com'); assert.equal(r.users[0].active, true); assert.equal(r.users[0].totalStars, 2);
 // legacy accounts (Hebrew name, no email, status pending) still work and show as approved
 db.set('דנה', { user: 'דנה', name: 'דנה', salt: 's', hash: (await (await import('node:util')).promisify((await import('node:crypto')).scrypt)('secret1', 's', 32)).toString('hex'), status: 'pending', stars: {}, log: [], weak: {}, created: t, v: 0 });
@@ -94,3 +95,37 @@ assert.equal((await call('POST', '/api/login', { username: 'dana_1', password: '
 const h3 = makeHandler({ store, secret: 's', now: () => t });
 assert.equal((await h3({ requestContext: { http: { method: 'GET' } }, rawPath: '/api/admin/users', headers: { 'x-admin-key': '' } })).statusCode, 401);
 console.log('backend tests OK');
+
+// ---- password reset / change / delete ----
+{
+  await reg('Resetme', 'r@x.co', 'oldpass1');
+  let tk = (await call('POST', '/api/login', { username: 'resetme', password: 'oldpass1' })).token;
+  // forgot password: same answer for wrong email / unknown user, flag set only when email matches
+  assert.equal((await call('POST', '/api/reset-request', { username: 'resetme', email: 'wrong@x.co' })).code, 200);
+  assert.equal((await call('POST', '/api/reset-request', { username: 'nobody', email: 'r@x.co' })).code, 200);
+  let rows = (await call('GET', '/api/admin/users', undefined, undefined, admin)).users;
+  assert.equal(rows.find((x) => x.username === 'Resetme').resetRequested, false);
+  assert.equal((await call('POST', '/api/reset-request', { username: 'RESETME', email: 'R@x.co' })).code, 200);
+  rows = (await call('GET', '/api/admin/users', undefined, undefined, admin)).users;
+  assert.equal(rows.find((x) => x.username === 'Resetme').resetRequested, true);
+  // admin issues a temporary password
+  const r = await call('PUT', '/api/admin/user', { username: 'resetme', resetPassword: true }, undefined, admin);
+  assert.equal(r.code, 200); assert.ok(r.tempPassword && r.tempPassword.length === 10); assert.equal(r.resetRequested, false);
+  assert.equal((await call('POST', '/api/login', { username: 'resetme', password: 'oldpass1' })).code, 401);
+  tk = (await call('POST', '/api/login', { username: 'resetme', password: r.tempPassword })).token;
+  assert.ok(tk);
+  // user changes password
+  assert.equal((await call('PUT', '/api/password', { oldPassword: 'wrongpass', newPassword: 'newpass22' }, tk)).code, 401);
+  assert.equal((await call('PUT', '/api/password', { oldPassword: r.tempPassword, newPassword: 'abc' }, tk)).code, 400);
+  assert.equal((await call('PUT', '/api/password', { oldPassword: r.tempPassword, newPassword: 'newpass22' }, tk)).code, 200);
+  assert.equal((await call('POST', '/api/login', { username: 'resetme', password: 'newpass22' })).code, 200);
+  // delete account
+  assert.equal((await call('POST', '/api/delete-account', { password: 'nope1234' }, tk)).code, 401);
+  assert.equal((await call('POST', '/api/delete-account', { password: 'newpass22' }, tk)).code, 200);
+  assert.equal((await call('POST', '/api/login', { username: 'resetme', password: 'newpass22' })).code, 401);
+  // admin delete
+  await reg('Gonner', 'g@x.co', 'secret11');
+  assert.equal((await call('PUT', '/api/admin/user', { username: 'gonner', delete: true }, undefined, admin)).deleted, true);
+  assert.equal((await call('PUT', '/api/admin/user', { username: 'gonner', delete: true }, undefined, admin)).code, 404);
+  console.log('reset/change/delete OK');
+}
