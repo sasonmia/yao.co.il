@@ -7,38 +7,44 @@ $Region = 'il-central-1'
 $Stack  = 'yuli'
 if (-not $env:AWS_PROFILE) { $env:AWS_PROFILE = 'yuli' }
 
-function Run($cmd) { Invoke-Expression $cmd; if ($LASTEXITCODE -ne 0) { throw "Failed: $cmd" } }
+function Check($what) { if ($LASTEXITCODE -ne 0) { throw "Failed: $what" } }
+function NewKey($file, $bytes) {
+  if (-not (Test-Path $file)) {
+    $b = New-Object byte[] $bytes
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+    ($b | ForEach-Object { $_.ToString('x2') }) -join '' | Set-Content -NoNewline $file
+  }
+  (Get-Content $file -Raw).Trim()
+}
 
 Write-Host "Checking login..."
-Run "aws sts get-caller-identity --region $Region"
+aws sts get-caller-identity --region $Region | Out-Null; Check "aws sts get-caller-identity (run: aws login --profile yuli)"
 
-if (-not (Test-Path .yuli-secret)) {
-  $b = New-Object byte[] 32
-  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
-  ($b | ForEach-Object { $_.ToString('x2') }) -join '' | Set-Content -NoNewline .yuli-secret
-}
-if (-not (Test-Path .yuli-admin-key)) {
-  $b2 = New-Object byte[] 24
-  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b2)
-  ($b2 | ForEach-Object { $_.ToString('x2') }) -join '' | Set-Content -NoNewline .yuli-admin-key
-}
-$secret = (Get-Content .yuli-secret -Raw).Trim()
-$adminKey = (Get-Content .yuli-admin-key -Raw).Trim()
+$secret   = NewKey '.yuli-secret' 32
+$adminKey = NewKey '.yuli-admin-key' 24
+
+# Only pass parameters that have a value (empty ones fall back to the template defaults).
+$params = @("TokenSecret=$secret", "AdminKey=$adminKey")
+if ($env:DOMAIN)      { $params += "DomainName=$($env:DOMAIN)" }
+if ($env:CERT_ARN)    { $params += "CertificateArn=$($env:CERT_ARN)" }
+if ($env:ALERT_EMAIL) { $params += "AlertEmail=$($env:ALERT_EMAIL)" }
 
 # No "sam build": the backend has no npm dependencies (the AWS SDK is built into the Lambda runtime).
-Run ("sam deploy --template-file infra/template.yaml --stack-name $Stack --region $Region " +
-     "--capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset " +
-     "--parameter-overrides TokenSecret=$secret AdminKey=$adminKey DomainName=$($env:DOMAIN) CertificateArn=$($env:CERT_ARN) AlertEmail=$($env:ALERT_EMAIL)")
+Write-Host "Deploying stack '$Stack' to $Region (about 5-10 minutes)..."
+sam deploy --template-file infra/template.yaml --stack-name $Stack --region $Region `
+  --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset `
+  --parameter-overrides @params
+Check "sam deploy"
 
 function Out($k) { (aws cloudformation describe-stacks --stack-name $Stack --region $Region --query "Stacks[0].Outputs[?OutputKey=='$k'].OutputValue" --output text).Trim() }
 $bucket = Out 'BucketName'; $dist = Out 'DistributionId'
 
-Run "aws s3 cp index.html s3://$bucket/index.html --region $Region --content-type `"text/html; charset=utf-8`" --cache-control no-cache"
-Run "aws s3 cp admin.html s3://$bucket/admin.html --region $Region --content-type `"text/html; charset=utf-8`" --cache-control no-cache"
-Run "aws cloudfront create-invalidation --distribution-id $dist --paths `"/*`" | Out-Null"
+aws s3 cp index.html "s3://$bucket/index.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload index.html"
+aws s3 cp admin.html "s3://$bucket/admin.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload admin.html"
+aws cloudfront create-invalidation --distribution-id $dist --paths "/*" | Out-Null; Check "cloudfront invalidation"
 
 Write-Host ""
 Write-Host "Site:  $(Out 'SiteUrl')"
-Write-Host "Admin page: $(Out 'SiteUrl')/admin.html   (admin key is in .yuli-admin-key)"
+Write-Host "Admin page: $(Out 'SiteUrl')/admin.html   (admin key is in the file .yuli-admin-key)"
 Write-Host "NOTE: open the SES verification email sent to your Gmail and click the link (needed once, to send approval emails)."
 Write-Host "CNAME for DNS -> $(Out 'CloudFrontDomain')"

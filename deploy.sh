@@ -12,12 +12,14 @@ STACK=yuli
 [ -f .yuli-secret ] || { openssl rand -hex 32 > .yuli-secret; chmod 600 .yuli-secret; }
 
 # No "sam build": the backend has no npm dependencies (the AWS SDK is built into the Lambda runtime).
+PARAMS=("TokenSecret=$(cat .yuli-secret)" "AdminKey=$(cat .yuli-admin-key)")
+[ -n "${DOMAIN:-}" ] && PARAMS+=("DomainName=$DOMAIN")
+[ -n "${CERT_ARN:-}" ] && PARAMS+=("CertificateArn=$CERT_ARN")
+[ -n "${ALERT_EMAIL:-}" ] && PARAMS+=("AlertEmail=$ALERT_EMAIL")
 sam deploy --template-file infra/template.yaml \
   --stack-name "$STACK" --region "$REGION" \
   --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset \
-  --parameter-overrides \
-    "TokenSecret=$(cat .yuli-secret)" "AdminKey=$(cat .yuli-admin-key)" \
-    "DomainName=${DOMAIN:-}" "CertificateArn=${CERT_ARN:-}" "AlertEmail=${ALERT_EMAIL:-}"
+  --parameter-overrides "${PARAMS[@]}"
 
 out() { aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" \
   --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
