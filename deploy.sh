@@ -11,8 +11,8 @@ STACK=yuli
 [ -f .yuli-admin-key ] || { openssl rand -hex 24 > .yuli-admin-key; chmod 600 .yuli-admin-key; }
 [ -f .yuli-secret ] || { openssl rand -hex 32 > .yuli-secret; chmod 600 .yuli-secret; }
 
-sam build --template-file infra/template.yaml
-sam deploy --template-file .aws-sam/build/template.yaml \
+# No "sam build": the backend has no npm dependencies (the AWS SDK is built into the Lambda runtime).
+sam deploy --template-file infra/template.yaml \
   --stack-name "$STACK" --region "$REGION" \
   --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset \
   --parameter-overrides \

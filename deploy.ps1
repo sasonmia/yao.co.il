@@ -25,8 +25,8 @@ if (-not (Test-Path .yuli-admin-key)) {
 $secret = (Get-Content .yuli-secret -Raw).Trim()
 $adminKey = (Get-Content .yuli-admin-key -Raw).Trim()
 
-Run "sam build --template-file infra/template.yaml"
-Run ("sam deploy --template-file .aws-sam/build/template.yaml --stack-name $Stack --region $Region " +
+# No "sam build": the backend has no npm dependencies (the AWS SDK is built into the Lambda runtime).
+Run ("sam deploy --template-file infra/template.yaml --stack-name $Stack --region $Region " +
      "--capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset " +
      "--parameter-overrides TokenSecret=$secret AdminKey=$adminKey DomainName=$($env:DOMAIN) CertificateArn=$($env:CERT_ARN) AlertEmail=$($env:ALERT_EMAIL)")
 
