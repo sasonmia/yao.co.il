@@ -34,6 +34,9 @@ main{max-width:780px;margin:0 auto;padding:8px 16px 48px}
 .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
 .btn.sun{background:var(--sun);box-shadow:0 4px 0 #C98300;color:var(--ink)}
 .btn[disabled]{opacity:.4;pointer-events:none}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff7e6;border-top:3px solid var(--ink);box-shadow:0 -4px 0 rgba(0,0,0,.05)}
+.bottombar .btn{margin:0}
+.bar-spacer{height:96px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .hero{display:grid;gap:12px}
 .big-card{display:flex;align-items:center;gap:14px;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:14px 16px;text-align:start;box-shadow:0 5px 0 var(--ink);width:100%}
@@ -237,15 +240,23 @@ let tts=null,dict=null,activeL=null;
 })();
 let talkTimer=null;
 function owlTalk(text){const o=$('#owl');o.classList.add('talking');clearTimeout(talkTimer);talkTimer=setTimeout(()=>o.classList.remove('talking'),Math.min(6000,500+text.length*65))}
+const HEB=/[\u0590-\u05FF]/;
 function speak(text,rate=.85,lang='en'){
   owlTalk(text);
   if(tts){tts.speak(text,{language:lang,rate}).catch(()=>{});return}
-  if('speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==='he'?'he-IL':'en-US';u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
+  if('speechSynthesis' in window){try{
+    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang==='he'?'he-IL':'en-US';u.rate=rate;
+    if(lang==='he'){                                   // Hebrew explanations: a small girl's voice (high pitch on a Hebrew voice)
+      const v=speechSynthesis.getVoices().find(x=>/^he/i.test(x.lang));if(v)u.voice=v;
+      u.pitch=1.7;u.rate=Math.min(1.05,rate+.1);
+    }
+    speechSynthesis.speak(u)}catch(e){}}
 }
 function say(he,en,spokenHe){
   const b=$('#bubble');b.replaceChildren();
-  if(he){b.append(el('div',{html:he}));if(spokenHe)speak(he.replace(/<[^>]+>/g,''),.95,'he')}
-  if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));speak(en)}
+  if(he){b.append(el('div',{html:he}));const t=he.replace(/<[^>]+>/g,'');if(t)speak(t,.95,HEB.test(t)?'he':'en')}   // explanations are spoken in Hebrew
+  if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));if(!he)speak(en)}
 }
 function micButton(onFinal){
   if(!dict)return null;
@@ -507,10 +518,11 @@ function finishScreen(c,key,st,ctrl){
   const msgs=['Good try!','Great job!','Super! You are a star!'];
   say(['כל הכבוד על המאמץ!','יפה מאוד!','מדהים! שלושה כוכבים!'][st-1],msgs[st-1]);
   c.replaceChildren(el('div',{class:'card'},el('div',{class:'stars-big'},starsStr(st)),el('h2',{},st===3?'מושלם!':st===2?'כמעט מושלם!':'התחלה טובה!')),
-    el('div',{class:'row'},
-      el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 שוב'),
-      ctrl.next?el('button',{class:'btn sun',onclick:ctrl.next},'התחנה הבאה ←'):null,
-      el('button',{class:'btn',onclick:ctrl.menu},'לתחנות')));
+    el('div',{class:'bar-spacer'}),
+    el('div',{class:'bottombar'},
+      ctrl.next?el('button',{class:'btn sun',onclick:ctrl.next},'לחלק הבא ←'):null,
+      el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 מההתחלה'),
+      el('button',{class:ctrl.next?'btn ghost':'btn',onclick:ctrl.menu},'לתפריט')));
 }
 
 /* ---------- Privacy ---------- */
@@ -631,9 +643,7 @@ function home(){
   const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · 10 תחנות תרגול`,wp);
   const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
-  const cTalk=bigCard(freeTalk,'💬','בואו נדבר עם Yuli','שיחה קצרה באנגלית – בקול או בהקלדה');
-  const cVid=bigCard(videos,'🎬','סרטונים של משרד החינוך','לצפייה משותפת של ילדים והורים');
-  const cards=L===1?[cABC,cWords,cVid]:L===2?[cABC,cWords,cTalk,cVid]:L===3?[cWords,cGram,cTalk,cABC,cVid]:[cWords,cGram,cPrac,cTalk,cVid,cABC];
+  const cards=L<=2?[cABC,cWords]:L===3?[cWords,cGram,cABC]:[cWords,cGram,cPrac,cABC];
   const nameForm=null;
   view(
     nameForm,
@@ -903,8 +913,7 @@ function openStation(ci,si){
   const st=STATIONS[si],ch=CH[ci];
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>chunkMenu(ci)),c);
-  say('',null);
-  $('#bubble').innerHTML=`<div>${st.he}</div>`;
+  say(st.he);
   st.f(c,{ci,words:ch.w,sents:SENT[ci],finish:n=>finishScreen(c,`w${ci}_${si}`,n,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<STATIONS.length-1?()=>openStation(ci,si+1):null})});
 }
 
@@ -1010,9 +1019,10 @@ function lessonMenu(gi){
 function openG(gi,k){
   const g=G[gi];const c=el('div');
   view(navBar(`${g.t} · ${GST[k].he}`,()=>lessonMenu(gi)),c);
-  $('#bubble').innerHTML=`<div>${GST[k].he}</div>`;
+  say(GST[k].he);
   const fin=n=>finishScreen(c,`g${gi}_${k}`,n,{again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<3?()=>openG(gi,k+1):null});
   if(k===0){
+    speak(g.intro.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(),.95,'he');   // the explanation is read aloud in Hebrew
     c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
       el('div',{class:'row'},el('button',{class:'btn sun',onclick:()=>fin(3)},'הבנתי! ⭐')));
   }else if(k===1){
@@ -1122,7 +1132,7 @@ function practiceMenu(){
 function openP(k){
   const st=PST[k],c=el('div');
   view(navBar(`${k+1}. ${st.he}`,practiceMenu),c);
-  $('#bubble').innerHTML=`<div>${st.he}</div>`;
+  say(st.he);
   st.f(c,{words:[],sents:[],finish:n=>finishScreen(c,'p'+k,n,{again:()=>openP(k),menu:practiceMenu,next:k<PST.length-1?()=>openP(k+1):null})});
 }
 
