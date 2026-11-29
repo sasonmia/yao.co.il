@@ -26,7 +26,6 @@ const reg = (u, e, p) => call('POST', '/api/register', { username: u, email: e, 
 
 assert.equal((await call('GET', '/api/health')).ok, true);
 // username must be English: letters/digits/_ . - , 3-20 chars
-assert.equal((await reg('דנה', 'a@b.co', 'secret1')).error, 'bad_username');
 assert.equal((await reg('Dana דנה', 'a@b.co', 'secret1')).error, 'bad_username');
 assert.equal((await reg('ab', 'a@b.co', 'secret1')).error, 'bad_username');
 assert.equal((await reg('has space', 'a@b.co', 'secret1')).error, 'bad_username');
@@ -127,5 +126,9 @@ console.log('backend tests OK');
   await reg('Gonner', 'g@x.co', 'secret11');
   assert.equal((await call('PUT', '/api/admin/user', { username: 'gonner', delete: true }, undefined, admin)).deleted, true);
   assert.equal((await call('PUT', '/api/admin/user', { username: 'gonner', delete: true }, undefined, admin)).code, 404);
-  console.log('reset/change/delete OK');
+  // Hebrew usernames are allowed (registered last so earlier counts are unaffected)
+assert.equal((await reg('רוני', 'heb@example.com', 'secret1')).error, undefined);
+assert.equal((await reg('רוני', 'heb2@example.com', 'secret1')).error, 'taken');
+assert.equal((await call('POST', '/api/login', { username: 'רוני', password: 'secret1' })).name, 'רוני');
+console.log('reset/change/delete OK');
 }

@@ -14,7 +14,7 @@ const MAX_LOG = 300;
 const MAX_WEAK = 200;
 const KEY_RE = /^[a-z0-9_]{1,12}$/;
 const WORD_RE = /^[A-Za-z0-9' ,.?!-]{1,40}$/;
-const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;         // English letters, digits, _ . - only
+const USERNAME_RE = /^[A-Za-z\u05D0-\u05EA0-9_.-]{3,20}$/;   // Hebrew or English letters, digits, _ . - (no spaces)
 const EMAIL_RE = /^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const STATUSES = ['approved', 'rejected'];            // "rejected" = blocked by the site owner
 
