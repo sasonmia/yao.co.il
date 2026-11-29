@@ -46,10 +46,11 @@ switch ($Step) {
     }
     Write-Host "Certificate: $arn"
     $recs = @()
-    for ($i = 0; $i -lt 20 -and $recs.Count -lt 1; $i++) {
+    for ($i = 0; $i -lt 20 -and $recs.Count -lt 2; $i++) {
       Start-Sleep -Seconds 4
       $raw = aws acm describe-certificate --region us-east-1 --certificate-arn $arn --query 'Certificate.DomainValidationOptions[].ResourceRecord' --output json
-      $recs = @($raw | ConvertFrom-Json | Where-Object { $_ })
+      $parsed = ConvertFrom-Json ($raw -join "`n")
+      $recs = @(foreach ($r in $parsed) { if ($r) { $r } })      # foreach unrolls the array on Windows PowerShell 5.1 too
     }
     if ($recs.Count -lt 1) { throw 'Validation records are not available yet. Run this step again in a minute.' }
     $changes = $recs | Sort-Object Name -Unique | ForEach-Object {
