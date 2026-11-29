@@ -1166,13 +1166,13 @@ function videos(){
 }
 
 (async()=>{
+  // every visit starts at the sign-in screen: no automatic entry into the last account
+  setToken('');DB.last='';saveDB();
+  main.replaceChildren(el('div',{class:'card'},el('div',{class:'he'},'טוען…')));
   await detectServer();
-  if(SERVER){
-    if(TOKEN){try{const r=await api('/me');S={name:r.name,stars:r.stars||{},level:r.level||(DB.users[r.name]&&DB.users[r.name].level)||'',email:r.email||''};save();return home()}catch(e){if(e.status===401)setToken('')}}
-    return home();
-  }
-  if(DB.last&&DB.users[DB.last])loginAs(DB.last);else home();
+  home();
 })();
+
 </script>
 </body>
 </html>
