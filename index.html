@@ -357,13 +357,13 @@ function runQuiz(c,qs,done){
 /* ---------- word stations ---------- */
 function stLearn(c,x){
   let i=0;
-  const show=()=>{
+  const show=()=>{topNext(null);
     const [en,he,em]=x.words[i];
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.words.length}`),
       el('div',{class:'card'},el('div',{class:'emo'},vis(em)),el('div',{class:'en word',dir:'ltr'},en),el('div',{class:'he'},he),el('button',{class:'btn',onclick:()=>speak(en,.75)},'🔊 שמעו')),
       el('div',{class:'row'},
-        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
+        i<x.words.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
+        i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
     speak(en,.75);
   };
   show();
@@ -525,14 +525,21 @@ function finishScreen(c,key,st,ctrl){
       el('button',{class:ctrl.next?'btn ghost':'btn',onclick:ctrl.menu},'לתפריט')));
 }
 
-function doneBar(key,ctrl){
-  const go=f=>()=>{award(key,3);f()};
-  return el('div',{class:'done-wrap'},el('div',{class:'bar-spacer'}),el('div',{class:'bottombar'},
-    ctrl.next?el('button',{class:'btn sun',onclick:go(ctrl.next)},'לחלק הבא ←'):el('button',{class:'btn sun',onclick:go(ctrl.menu)},'סיימתי ⭐ לתפריט'),
-    el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 מההתחלה'),
-    ctrl.next?el('button',{class:'btn ghost',onclick:go(ctrl.menu)},'לתפריט'):null));
+function topNext(btn){
+  const n=document.querySelector('.nav');if(!n)return;
+  const last=n.lastElementChild;
+  if(btn){const b=el('button',{class:'btn sun topnext',onclick:btn.onclick},btn.text);last.replaceWith(b)}
+  else if(last&&last.classList.contains('topnext'))last.replaceWith(el('span'));
 }
-const mkFin=(c,key,ctrl)=>({finish:n=>finishScreen(c,key,n,ctrl),doneBar:()=>doneBar(key,ctrl)});
+function doneBar(key,ctrl,prev){
+  const go=f=>()=>{award(key,3);f()};
+  topNext({text:ctrl.next?'לחלק הבא ←':'סיימתי ⭐',onclick:go(ctrl.next||ctrl.menu)});
+  return el('div',{class:'done-wrap'},el('div',{class:'bar-spacer'}),el('div',{class:'bottombar'},
+    prev?el('button',{class:'btn ghost',onclick:prev},'→ הקודמת'):null,
+    el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 מההתחלה'),
+    el('button',{class:'btn ghost',onclick:go(ctrl.menu)},'לתפריט')));
+}
+const mkFin=(c,key,ctrl)=>({finish:n=>finishScreen(c,key,n,ctrl),doneBar:prev=>doneBar(key,ctrl,prev)});
 
 /* ---------- Privacy ---------- */
 function privacy(){
@@ -700,7 +707,7 @@ function lWordHtml(l){ // example word with the letter highlighted
 }
 function stLetMeet(c,x){
   let i=0;
-  const show=()=>{
+  const show=()=>{topNext(null);
     const l=x.letters[i];
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.letters.length}`),
       el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:96px;line-height:1.1'},lgBig(l)),
@@ -709,15 +716,15 @@ function stLetMeet(c,x){
         el('div',{class:'en',dir:'ltr',style:'font-size:30px;font-weight:600',html:lWordHtml(l)}),el('div',{class:'he'},l[5]),
         el('button',{class:'btn',onclick:()=>speak(`${l[1]}. ${l[3]}`,.65)},'🔊 שמעו')),
       el('div',{class:'row'},
-        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
+        i<x.letters.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
     speak(`${l[1]}. ${l[3]}`,.65);
   };
   show();
 }
 function stLetSay(c,x){
   let i=0;
-  const show=()=>{
+  const show=()=>{topNext(null);
     const l=x.letters[i];
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.letters.length}`),
       el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:96px;line-height:1.1'},lgBig(l)),
@@ -730,8 +737,8 @@ function stLetSay(c,x){
           el('button',{class:'btn sun',onclick:()=>speak(l[3],.5)},'🔊 המילה לאט'))),
       el('div',{class:'note'},'קודם מקשיבים, אחר כך אומרים בקול יחד עם יולי.'),
       el('div',{class:'row'},
-        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
+        i<x.letters.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
     speak(`${l[1]}. ${l[3]}`,.55);
   };
   show();
@@ -789,7 +796,7 @@ function stSWpic(c,x){
 }
 function stSWread(c,x){
   const ws=shuffle(SW).slice(0,8);let i=0;
-  const show=()=>{
+  const show=()=>{topNext(null);
     const w=ws[i];
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ws.length}`),
       el('div',{class:'card'},el('div',{class:'emo'},vis(w[1])),el('div',{class:'he'},w[2]),
@@ -797,8 +804,8 @@ function stSWread(c,x){
         el('div',{class:'note'},'לחצו על כל אות ושמעו, ואז על המילה כולה'),
         el('button',{class:'btn sun',onclick:()=>speak(w[0],.5)},'🔊 כל המילה')),
       el('div',{class:'row'},
-        el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<ws.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
+        i<ws.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
+        i<ws.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
     speak(w[0],.55);
   };
   show();
