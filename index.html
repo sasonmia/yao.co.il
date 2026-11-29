@@ -527,9 +527,9 @@ function finishScreen(c,key,st,ctrl){
   c.replaceChildren(el('div',{class:'card'},el('div',{class:'stars-big'},starsStr(st)),el('h2',{},st===3?'מושלם!':st===2?'כמעט מושלם!':'התחלה טובה!')),
     el('div',{class:'bar-spacer'}),
     el('div',{class:'bottombar'},
-      ctrl.next?el('button',{class:'btn sun',onclick:ctrl.next},'לחלק הבא ←'):null,
       el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 מההתחלה'),
       el('button',{class:ctrl.next?'btn ghost':'btn',onclick:ctrl.menu},'לתפריט')));
+  topNext(ctrl.next?{text:'לחלק הבא ←',onclick:ctrl.next}:null);
 }
 
 function topNext(btn){
@@ -1175,10 +1175,17 @@ function videos(){
 (async()=>{
   // every visit starts at the sign-in screen: no automatic entry into the last account
   setToken('');DB.last='';saveDB();
+  let known=null;try{known=localStorage.getItem('yuli_srv')}catch(e){}
+  const check=detectServer().then(()=>{try{localStorage.setItem('yuli_srv',SERVER?'1':'0')}catch(e){}});
+  if(known!==null){            // remembered from the last visit: show the sign-in screen at once, verify in the background
+    SERVER=known==='1';home();
+    check.then(()=>{if(!S.name&&(SERVER!==(known==='1')))home()});
+    return;
+  }
   main.replaceChildren(el('div',{class:'card'},el('div',{class:'he'},'טוען…')));
-  await detectServer();
-  home();
+  await check;home();
 })();
+
 
 </script>
 </body>
