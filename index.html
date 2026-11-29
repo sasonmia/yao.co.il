@@ -255,8 +255,8 @@ function speak(text,rate=.85,lang='en'){
 }
 function say(he,en,spokenHe){
   const b=$('#bubble');b.replaceChildren();
-  if(he){b.append(el('div',{html:he}));const t=he.replace(/<[^>]+>/g,'');if(t)speak(t,.95,HEB.test(t)?'he':'en')}   // explanations are spoken in Hebrew
-  if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));if(!he)speak(en)}
+  if(he){b.append(el('div',{html:he}));const t=he.replace(/<[^>]+>/g,'');if(t&&spokenHe===true)speak(t,.95,HEB.test(t)?'he':'en')}   // spoken only on activity screens that ask for it
+  if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));}
 }
 function micButton(onFinal){
   if(!dict)return null;
@@ -363,7 +363,7 @@ function stLearn(c,x){
       el('div',{class:'card'},el('div',{class:'emo'},vis(em)),el('div',{class:'en word',dir:'ltr'},en),el('div',{class:'he'},he),el('button',{class:'btn',onclick:()=>speak(en,.75)},'🔊 שמעו')),
       el('div',{class:'row'},
         el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+        i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
     speak(en,.75);
   };
   show();
@@ -525,6 +525,15 @@ function finishScreen(c,key,st,ctrl){
       el('button',{class:ctrl.next?'btn ghost':'btn',onclick:ctrl.menu},'לתפריט')));
 }
 
+function doneBar(key,ctrl){
+  const go=f=>()=>{award(key,3);f()};
+  return el('div',{class:'done-wrap'},el('div',{class:'bar-spacer'}),el('div',{class:'bottombar'},
+    ctrl.next?el('button',{class:'btn sun',onclick:go(ctrl.next)},'לחלק הבא ←'):el('button',{class:'btn sun',onclick:go(ctrl.menu)},'סיימתי ⭐ לתפריט'),
+    el('button',{class:'btn ghost',onclick:ctrl.again},'🔁 מההתחלה'),
+    ctrl.next?el('button',{class:'btn ghost',onclick:go(ctrl.menu)},'לתפריט'):null));
+}
+const mkFin=(c,key,ctrl)=>({finish:n=>finishScreen(c,key,n,ctrl),doneBar:()=>doneBar(key,ctrl)});
+
 /* ---------- Privacy ---------- */
 function privacy(){
   say('כמה מילים על פרטיות');
@@ -544,7 +553,7 @@ function setLevel(l){
   home();
 }
 function levelPicker(){
-  say('באיזו כיתה אתם? בחרו, ואני אכין לכם משימות מתאימות.',null,true);
+  say('באיזו כיתה אתם? בחרו, ואני אכין לכם משימות מתאימות.',null);
   view(el('div',{class:'lesson'},el('h3',{style:'text-align:center'},'באיזו כיתה אתם?'),el('p',{style:'text-align:center'},'בחרו את הכיתה שלכם, ונתאים את המשימות. אפשר לשנות בכל רגע.')),
     el('div',{class:'grid'},LEVELS.map(([k,t,ic])=>el('button',{class:'tile-btn'+(S.level===k?' on':''),onclick:()=>setLevel(k)},el('span',{class:'ic'},ic),el('div',{style:'font-weight:600'},t)))),
     S.level?el('div',{class:'row'},el('button',{class:'btn ghost',onclick:home},'חזרה')):null);
@@ -552,7 +561,7 @@ function levelPicker(){
 
 /* ---------- Password reset + user management ---------- */
 function resetView(){
-  say('שכחתם סיסמה? מזינים שם משתמש ומייל, ומנהל האתר ישלח סיסמה זמנית.',null,true);
+  say('שכחתם סיסמה? מזינים שם משתמש ומייל, ומנהל האתר ישלח סיסמה זמנית.');
   const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
   const un=el('input',Object.assign({type:'text',maxlength:'20',placeholder:'שם משתמש באנגלית',autocomplete:'username',dir:'ltr'},st));
   const em=el('input',Object.assign({type:'email',maxlength:'100',placeholder:'המייל שהוזן בהרשמה',autocomplete:'email',dir:'ltr'},st));
@@ -565,7 +574,7 @@ function resetView(){
         catch(err){fb.textContent='🙂 אין חיבור לשרת. נסו שוב עוד רגע.'}}},un,em,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'שליחת בקשה')),fb)));
 }
 function userPanel(){
-  say('כאן אפשר לנהל את המשתמש.',null,true);
+  say('כאן אפשר לנהל את המשתמש.',null);
   const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
   const msg=el('div',{class:'fb'});
   const old=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'הסיסמה הנוכחית',autocomplete:'current-password'},st));
@@ -592,7 +601,7 @@ function userPanel(){
 /* ---------- Home ---------- */
 function home(){
   if(!S.name&&SERVER){
-    say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.',null,true);
+    say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.',null);
     const mode=window.__authMode||'login';
     const un=el('input',{class:'text',type:'text',maxlength:'20',placeholder:mode==='register'?'שם משתמש באנגלית (a-z, 0-9)':'שם משתמש',autocomplete:'username',dir:'ltr',style:'width:100%;box-sizing:border-box;font-family:inherit'});
     const pw=el('input',{class:'text',type:'password',maxlength:'64',placeholder:'סיסמה (6 תווים לפחות)',autocomplete:mode==='login'?'current-password':'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'});
@@ -622,7 +631,7 @@ function home(){
     return;
   }
   if(!S.name){
-    say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null,true);
+    say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null);
     const inp=el('input',{class:'text',type:'text',maxlength:'20',placeholder:'השם שלי…',autocomplete:'off',style:'width:100%;box-sizing:border-box;font-family:inherit'});
     const names=Object.keys(DB.users);
     view(el('div',{class:'lesson'},el('h3',{},'👋 איך קוראים לך?'),
@@ -635,7 +644,7 @@ function home(){
   if(!S.level)return levelPicker();
   const total=sum('l')+sum('w')+sum('g')+sum('p');
   const name=S.name;
-  say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null,true);
+  say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null);
   const L=+S.level,wl=wordLimit(S.level);
   const wp=Math.round(sum('w')/(wl*30)*100),gp=Math.round(sum('g')/(S.level==='3'?48:60)*100);
   const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
@@ -701,7 +710,7 @@ function stLetMeet(c,x){
         el('button',{class:'btn',onclick:()=>speak(`${l[1]}. ${l[3]}`,.65)},'🔊 שמעו')),
       el('div',{class:'row'},
         el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
     speak(`${l[1]}. ${l[3]}`,.65);
   };
   show();
@@ -722,7 +731,7 @@ function stLetSay(c,x){
       el('div',{class:'note'},'קודם מקשיבים, אחר כך אומרים בקול יחד עם יולי.'),
       el('div',{class:'row'},
         el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+        i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
     speak(`${l[1]}. ${l[3]}`,.55);
   };
   show();
@@ -789,7 +798,7 @@ function stSWread(c,x){
         el('button',{class:'btn sun',onclick:()=>speak(w[0],.5)},'🔊 כל המילה')),
       el('div',{class:'row'},
         el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
-        i<ws.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):el('button',{class:'btn sun',onclick:()=>x.finish(3)},'סיימתי! ⭐')));
+        i<ws.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar()));
     speak(w[0],.55);
   };
   show();
@@ -831,7 +840,7 @@ function openSWStation(si){
   const st=SWST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersWords),c);
   say(st.he,null,true);
-  st.f(c,{finish:n=>finishScreen(c,'l6_'+si,n,{again:()=>openSWStation(si),menu:lettersWords,next:si<SWST.length-1?()=>openSWStation(si+1):null})});
+  st.f(c,{...mkFin(c,'l6_'+si,{again:()=>openSWStation(si),menu:lettersWords,next:si<SWST.length-1?()=>openSWStation(si+1):null})});
 }
 function lettersMenu(){
   say('בואו נכיר את האותיות של האנגלית! קודם שומעים, אחר כך אומרים.','Let\'s learn the ABC!');
@@ -849,7 +858,7 @@ function openAllStation(si){
   const st=ALLST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersAll),c);
   say(st.he,null,true);
-  st.f(c,{letters:LET,finish:n=>finishScreen(c,'l5_'+si,n,{again:()=>openAllStation(si),menu:lettersAll,next:si<ALLST.length-1?()=>openAllStation(si+1):null})});
+  st.f(c,{letters:LET,...mkFin(c,'l5_'+si,{again:()=>openAllStation(si),menu:lettersAll,next:si<ALLST.length-1?()=>openAllStation(si+1):null})});
 }
 function stAllHear(c,x){
   let timer=null,played=false;
@@ -860,7 +869,7 @@ function stAllHear(c,x){
       cells[k].classList.add('ok');cells[k].scrollIntoView({block:'nearest'});speak(LET[k][1],.6);k++;timer=setTimeout(step,1100)};
     step();
   };
-  const fin=el('button',{class:'btn sun',hidden:'',onclick:()=>{clearTimeout(timer);x.finish(3)}},'סיימתי! ⭐');
+  const fin=x.doneBar();fin.hidden=true;
   c.replaceChildren(el('div',{class:'opts three',dir:'ltr',style:'grid-template-columns:repeat(4,1fr)'},cells),
     el('div',{class:'note'},'לחצו על אות כדי לשמוע אותה, או על ▶ כדי לשמוע את כל ה-ABC לפי הסדר.'),
     el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn',onclick:play},'▶ שמעו את כל ה-ABC'),fin));
@@ -891,7 +900,7 @@ function openLetStation(gi,si){
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>lettersGroup(gi)),c);
   say(st.he,null,true);
-  st.f(c,{letters:LET.slice(g[0],g[1]),finish:n=>finishScreen(c,`l${gi}_${si}`,n,{again:()=>openLetStation(gi,si),menu:()=>lettersGroup(gi),next:si<LST.length-1?()=>openLetStation(gi,si+1):null})});
+  st.f(c,{letters:LET.slice(g[0],g[1]),...mkFin(c,`l${gi}_${si}`,{again:()=>openLetStation(gi,si),menu:()=>lettersGroup(gi),next:si<LST.length-1?()=>openLetStation(gi,si+1):null})});
 }
 
 /* ---------- Words ---------- */
@@ -914,7 +923,7 @@ function openStation(ci,si){
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>chunkMenu(ci)),c);
   say(st.he);
-  st.f(c,{ci,words:ch.w,sents:SENT[ci],finish:n=>finishScreen(c,`w${ci}_${si}`,n,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<STATIONS.length-1?()=>openStation(ci,si+1):null})});
+  st.f(c,{ci,words:ch.w,sents:SENT[ci],...mkFin(c,`w${ci}_${si}`,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<STATIONS.length-1?()=>openStation(ci,si+1):null})});
 }
 
 /* ---------- Assembly & talk (shared by grammar) ---------- */
@@ -1020,11 +1029,12 @@ function openG(gi,k){
   const g=G[gi];const c=el('div');
   view(navBar(`${g.t} · ${GST[k].he}`,()=>lessonMenu(gi)),c);
   say(GST[k].he);
-  const fin=n=>finishScreen(c,`g${gi}_${k}`,n,{again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<3?()=>openG(gi,k+1):null});
+  const gk=`g${gi}_${k}`,gctrl={again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<3?()=>openG(gi,k+1):null};
+  const fin=n=>finishScreen(c,gk,n,gctrl);
   if(k===0){
     speak(g.intro.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(),.95,'he');   // the explanation is read aloud in Hebrew
     c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
-      el('div',{class:'row'},el('button',{class:'btn sun',onclick:()=>fin(3)},'הבנתי! ⭐')));
+      el('div',{class:'row'},doneBar(gk,gctrl)));
   }else if(k===1){
     runQuiz(c,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
   }else if(k===2){
@@ -1133,7 +1143,7 @@ function openP(k){
   const st=PST[k],c=el('div');
   view(navBar(`${k+1}. ${st.he}`,practiceMenu),c);
   say(st.he);
-  st.f(c,{words:[],sents:[],finish:n=>finishScreen(c,'p'+k,n,{again:()=>openP(k),menu:practiceMenu,next:k<PST.length-1?()=>openP(k+1):null})});
+  st.f(c,{words:[],sents:[],...mkFin(c,'p'+k,{again:()=>openP(k),menu:practiceMenu,next:k<PST.length-1?()=>openP(k+1):null})});
 }
 
 /* ---------- Videos ---------- */
