@@ -244,12 +244,12 @@ let tts=null,dict=null,activeL=null;
 let talkTimer=null;
 function owlTalk(text){const o=$('#owl');o.classList.add('talking');clearTimeout(talkTimer);talkTimer=setTimeout(()=>o.classList.remove('talking'),Math.min(6000,500+text.length*65))}
 const HEB=/[\u0590-\u05FF]/;
-function speak(text,rate=.85,lang='en'){
+function speak(text,rate=.85,lang='en',pitch){
   owlTalk(text);
   if(tts){tts.speak(text,{language:lang,rate}).catch(()=>{});return}
   if('speechSynthesis' in window){try{
     speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
-    u.lang=lang==='he'?'he-IL':'en-US';u.rate=rate;
+    u.lang=lang==='he'?'he-IL':'en-US';u.rate=rate;if(pitch)u.pitch=pitch;
     if(lang==='he'){                                   // Hebrew explanations: a small girl's voice (high pitch on a Hebrew voice)
       const v=speechSynthesis.getVoices().find(x=>/^he/i.test(x.lang));if(v)u.voice=v;
       u.pitch=1.7;u.rate=Math.min(1.05,rate+.1);
@@ -404,12 +404,12 @@ function stMemory(c,x){
     const b=el('button',{class:'tile back',dir:'ltr',type:'button'},'?');
     b.onclick=()=>{
       if(lock||b.classList.contains('flip')||b.classList.contains('done'))return;
-      b.classList.remove('back');b.classList.add('flip');b.replaceChildren(cd.t==='w'?cd.w[0]:vis(cd.w[2]));if(cd.t==='w')speak(cd.w[0]);
+      b.classList.remove('back');b.classList.add('flip');b.replaceChildren(cd.t==='w'?cd.w[0]:vis(cd.w[2]));
       open.push([b,cd]);
       if(open.length===2){
         moves++;info.textContent='מהלכים: '+moves;lock=true;
         const [[b1,c1],[b2,c2]]=open;
-        if(c1.w===c2.w&&c1.t!==c2.t){b1.classList.add('done');b2.classList.add('done');open=[];lock=false;if(--left===0)setTimeout(()=>x.finish(moves<=9?3:moves<=14?2:1),600)}
+        if(c1.w===c2.w&&c1.t!==c2.t){b1.classList.add('done');b2.classList.add('done');open=[];lock=false;speak('Super!',1.05,'en',1.7);if(--left===0)setTimeout(()=>x.finish(moves<=9?3:moves<=14?2:1),600)}
         else setTimeout(()=>{[b1,b2].forEach(n=>{n.classList.remove('flip');n.classList.add('back');n.textContent='?'});open=[];lock=false},900);
       }
     };
