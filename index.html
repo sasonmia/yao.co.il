@@ -640,7 +640,7 @@ function home(){
         el('p',{style:'text-align:center'},'אתר לימודי לילדים: האותיות של האנגלית (לכיתות א׳–ב׳), 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
         el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש בעברית או באנגלית, מייל וסיסמה.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
-        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש'),el('button',{type:'button',class:'btn ghost',style:'flex:1',onclick:enterGuest},'👤 אורח')),form,
+        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','משתמש קיים'),tab('register','משתמש חדש'),el('button',{type:'button',class:'btn ghost',style:'flex:1',onclick:enterGuest},'👤 משתמש אורח')),form,
         mode==='login'?el('div',{style:'margin-top:10px;font-size:13px'},el('a',{href:'#',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit;text-decoration:underline'},'איפוס סיסמה')):null),
       el('div',{class:'note'},'אורח נכנס בלי פרטים, וההתקדמות שלו לא נשמרת. מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
     setTimeout(()=>un.focus(),50);
