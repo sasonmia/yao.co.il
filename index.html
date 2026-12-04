@@ -159,12 +159,14 @@ try{DB=Object.assign(DB,JSON.parse(localStorage.getItem('yuli_users')||'{}'))}ca
 try{const old=JSON.parse(localStorage.getItem('ollie_g4')||'null');if(old&&old.name&&!DB.users[old.name])DB.users[old.name]={stars:old.stars||{}}}catch(e){}
 let S={name:'',stars:{},level:'',email:''};
 const saveDB=()=>{try{localStorage.setItem('yuli_users',JSON.stringify(DB))}catch(e){}};
-const save=()=>{if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||''};DB.last=S.name}saveDB()};
+const save=()=>{if(S.guest){saveDB();return}   // guests are never stored
+  if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||''};DB.last=S.name}saveDB()};
 function loginAs(n){
   n=(n||'').replace(/\s+/g,' ').trim().slice(0,20);if(!n)return;
   const ex=Object.keys(DB.users).find(k=>k.toLowerCase()===n.toLowerCase());if(ex)n=ex;
   S={name:n,stars:(DB.users[n]&&DB.users[n].stars)||{},level:(DB.users[n]&&DB.users[n].level)||''};save();home();
 }
+function enterGuest(){S={name:'אורח',stars:{},level:'',guest:true};setToken('');home()}
 function logout(){setToken('');S={name:'',stars:{},level:''};DB.last='';saveDB();home()}
 /* ---------- Optional server mode (AWS): enabled automatically when /api/health answers ---------- */
 let SERVER=false,TOKEN='',missBuf=[];
@@ -638,9 +640,9 @@ function home(){
         el('p',{style:'text-align:center'},'אתר לימודי לילדים: האותיות של האנגלית (לכיתות א׳–ב׳), 200 מילים בסיסיות, דקדוק, תרגול בסגנון מבחן ושיחה חופשית עם יולי הינשוף, עם הקראה והקלטה בקול.'),
         el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש בעברית או באנגלית, מייל וסיסמה.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
-        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש')),form,
+        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','כניסה'),tab('register','משתמש חדש'),el('button',{type:'button',class:'btn ghost',style:'flex:1',onclick:enterGuest},'👤 אורח')),form,
         mode==='login'?el('div',{style:'margin-top:10px;font-size:13px'},el('a',{href:'#',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit;text-decoration:underline'},'איפוס סיסמה')):null),
-      el('div',{class:'note'},'מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
+      el('div',{class:'note'},'אורח נכנס בלי פרטים, וההתקדמות שלו לא נשמרת. מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
     setTimeout(()=>un.focus(),50);
     return;
   }
@@ -670,7 +672,7 @@ function home(){
   const nameForm=null;
   view(
     nameForm,
-    el('div',{class:'nav'},el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש'),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
+    el('div',{class:'nav'},(S.guest?el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:()=>{window.__authMode='register';logout()}},'📝 הרשמה'):el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש')),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
     el('div',{class:'hero'},cards),
     el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
 }
