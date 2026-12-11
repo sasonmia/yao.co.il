@@ -63,7 +63,7 @@ Resources:
     Properties:
       CodeUri: ../backend/
       Handler: handler.handler
-      Runtime: nodejs20.x
+      Runtime: nodejs22.x
       MemorySize: 256
       Timeout: 10
       Environment:
