@@ -150,6 +150,17 @@ body[data-topic=listen]{--teal:#6A3FB5;--teal-d:#48277F;--soft:#EFE7FD}
 .big-card[data-t=prac]{--card:#2E7D32;--card-soft:#E3F4E1}
 .big-card[data-t=listen]{--card:#6A3FB5;--card-soft:#EFE7FD}
 .tile-btn small{display:block;color:#4A5575;font-size:14px}
+/* station map (grades 1-2) */
+.path{display:flex;flex-direction:column;align-items:center;gap:22px;padding:14px 0}
+.node{width:96px;height:96px;flex:none;border-radius:50%;border:0;border-bottom:8px solid rgba(0,0,0,.28);background:var(--card);color:#fff;position:relative;font-size:40px;font-weight:700;display:grid;place-items:center;padding:0}
+.node:nth-child(4n+2){transform:translateX(70px)}
+.node:nth-child(4n){transform:translateX(-70px)}
+.node:active{border-bottom-width:3px}
+.node[data-t=abc]{--card:#C2185B}.node[data-t=voc]{--card:#1565C0}.node[data-t=prac]{--card:#2E7D32}.node[data-t=listen]{--card:#6A3FB5}
+.node.lock{background:#D8D5CB;border-bottom-color:#B4B0A2}
+.node.now{outline:7px solid var(--sun);outline-offset:4px}
+.node small{position:absolute;bottom:-14px;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:99px;font-size:13px;padding:0 7px;white-space:nowrap}
+.big-card.choice{min-height:112px}
 /* grades 1-2: bigger targets */
 body.kid .btn{min-height:64px;font-size:21px;border-radius:20px}
 body.kid .exitrow .btn,body.kid .nav .btn{min-height:48px;font-size:17px}
@@ -656,9 +667,9 @@ const LEVELS=[['1','כיתה א׳','🐣'],['2','כיתה ב׳','🐥'],['3','כ
 const lvName=l=>(LEVELS.find(x=>x[0]===l)||[,''])[1];
 const wordLimit=l=>l==='1'?5:l==='2'?10:20;          // number of word groups (10 words each)
 function setLevel(l){
-  S.level=l;save();
+  S.level=l;showList=false;save();
   if(SERVER&&TOKEN)api('/progress',{method:'PUT',body:JSON.stringify({level:l})}).catch(e=>{if(e.status===401)setToken('')});
-  home();
+  if(+l>=3&&!Object.keys(S.stars).length&&units('words').length)startChoice();else home();
 }
 function levelPicker(){
   topic('');
@@ -772,7 +783,8 @@ function home(){
   view(
     nameForm,
     el('div',{class:'nav'},(S.guest?el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:()=>{window.__authMode='register';logout()}},'📝 הרשמה'):el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש')),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
-    el('div',{class:'hero'},cards),
+    isKid()&&NEW&&!showList?stationMap():el('div',{},el('div',{class:'hero'},cards),
+      isKid()&&NEW?el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>{showList=false;home()}},'🗺️ למפה')):null),
     el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
 }
 
@@ -1394,6 +1406,73 @@ function newCards(bigCard){
     const pct=Math.round(sum(`${sec.key}${S.level}_`)/(n*3)*100);
     const card=bigCard(()=>sectionMenu(kind),sec.ic,sec.name,sec.desc,pct);card.dataset.t=sec.t;return card;
   }).filter(Boolean);
+}
+
+/* ---------- grades 1-2: station map ---------- */
+let showList=false;   // "all topics" view instead of the map
+function mapNodes(){
+  const sumKeys=keys=>keys.reduce((a,k)=>a+(S.stars[k]||0),0);
+  const group=(keys,o)=>{const done=keys.filter(k=>S.stars[k]).length;
+    return Object.assign(o,{done:done>=Math.ceil(keys.length/2),started:done>0,stars:done?Math.max(1,Math.round(sumKeys(keys)/keys.length)):0})};
+  const unit=(kind,t,ic,label)=>units(kind).map((u,i)=>group([unitKey(kind,i)],{t,ic:ic(u,i),label:label+u.title,open:()=>openUnit(kind,i)}));
+  const letters=LGROUPS.map((g,gi)=>group(LST.map((_,k)=>`l${gi}_${k}`),{t:'abc',ic:lgTitle(g).split(' ')[0],label:'האותיות '+lgTitle(g),open:()=>lettersGroup(gi)}));
+  letters.push(group(ALLST.map((_,k)=>'l5_'+k),{t:'abc',ic:'🎵',label:'כל ה-ABC',open:lettersAll}),
+    group(SWST.map((_,k)=>'l6_'+k),{t:'abc',ic:'🧱',label:'מילים קצרות',open:lettersWords}));
+  const words=unit('words','voc',u=>u.items[0].color?'🎨':u.items[0].emoji||'🔤','מילים: ');
+  const stories=unit('stories','prac',()=>'📖','סיפור: ');
+  const listening=unit('listening','listen',()=>'👂','');
+  // one road that mixes letters, words, stories and listening
+  const road=[];
+  for(let i=0;i<Math.max(letters.length,words.length,stories.length);i++)
+    [letters[i],words[i],i%2?stories[(i-1)/2|0]:null,i===4?listening[0]:null].forEach(n=>n&&road.push(n));
+  stories.concat(listening).forEach(n=>{if(!road.includes(n))road.push(n)});
+  return road;
+}
+function stationMap(){
+  const road=mapNodes(),now=road.findIndex(n=>!n.done);
+  const path=el('div',{class:'path'},road.map((n,i)=>{
+    const locked=now>=0&&i>now&&!n.started;
+    return el('button',{type:'button',class:'node'+(locked?' lock':'')+(i===now?' now':''),'data-t':n.t,'aria-label':n.label+(locked?' (נעול)':''),
+      onclick:()=>{if(locked){say('קודם מסיימים את התחנה הזוהרת.');speak('קודם מסיימים את התחנה הזוהרת.',.95,'he');return}n.open()}},
+      el('span',{class:'ni'},locked?'🔒':n.ic),n.stars?el('small',{},'⭐'.repeat(n.stars)):i===now?el('small',{},'עכשיו'):null);
+  }));
+  return el('div',{},path,el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>{showList=true;home()}},'📋 כל הנושאים')));
+}
+
+/* ---------- grades 3-6: where to start ---------- */
+function startChoice(){
+  topic('');
+  const choice=(ic,t,sub,go)=>el('button',{class:'big-card choice',type:'button',onclick:go},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sub)));
+  view(el('div',{class:'hero'},
+    choice('📘','מתחילים מההתחלה','ישר למסך הראשי',home),
+    choice('🧭','בואו נגלה מה אני כבר יודע','משחק קצר, בלי ציונים',placement)));
+  say('בואו נמצא מאיפה להתחיל!');
+}
+function placement(){
+  const all=units('words'),n=Math.min(8,all.length);
+  // one word from topics spread across the whole list
+  const picks=Array.from({length:n},(_,k)=>{const i=Math.floor(k*all.length/n);return{unit:i,w:shuffle(all[i].items)[0]}});
+  const missed=[],c=el('div');
+  let q=0;
+  view(navBar('מה אני כבר יודע?',home),c);
+  say('אם לא יודעים, פשוט לוחצים "עוד לא יודע".');
+  const show=()=>{
+    if(q>=picks.length)return result(missed.length?Math.min(...missed):-1);
+    const {unit,w}=picks[q];
+    const next=known=>{if(!known)missed.push(unit);q++;show()};
+    c.replaceChildren(el('div',{class:'prog'},`${q+1} / ${picks.length}`),
+      el('div',{class:'qp'},'איך אומרים באנגלית?',el('div',{style:'font-size:30px;font-weight:700'},w.hebrew)),
+      el('div',{class:'opts'},shuffle([w.word,...w.distractors]).map(o=>el('button',{class:'opt',dir:'ltr',type:'button',onclick:()=>next(o===w.word)},o))),
+      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>next(false)},'🤷 עוד לא יודע')));
+  };
+  const result=i=>{
+    const go=i>=0?()=>openUnit('words',i):()=>sectionMenu('stories');
+    c.replaceChildren(el('div',{class:'card'},el('div',{class:'emo'},'🎉'),el('h2',{},'מצאתי לך מקום להתחיל!'),
+      el('p',{},i>=0?'מילים לפי נושאים: '+all[i].title:'את המילים האלה כבר מכירים. ממשיכים לסיפורים!')),
+      el('div',{class:'row'},el('button',{class:'btn',onclick:go},'יאללה, מתחילים ←'),el('button',{class:'btn ghost',onclick:home},'למסך הראשי')));
+    say('מצאתי לך מקום להתחיל!');
+  };
+  show();
 }
 
 (async()=>{
