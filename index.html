@@ -295,12 +295,28 @@ const HEB=/[\u0590-\u05FF]/;
 const isKid=()=>S.level==='1'||S.level==='2';
 const topic=t=>{document.body.dataset.topic=t};
 function stopSpeech(){
-  if(tts&&tts.stop)tts.stop();
-  if('speechSynthesis' in window)speechSynthesis.cancel();
+  stopVoice();
   clearTimeout(talkTimer);const o=$('#owl');if(o)o.classList.remove('talking');
 }
+/* English is played from recorded files (content/audio). Hebrew, and anything without a file, uses the browser voice. */
+let AUDIO={normal:{},slow:{}};
+const audioReady=fetch('content/audio/index.json').then(r=>r.ok?r.json():null).then(j=>{if(j)AUDIO=j}).catch(()=>{});
+const player=new Audio();
 function speak(text,rate=.85,lang='en',pitch){
   owlTalk(text);
+  stopVoice();
+  const file=lang==='en'&&AUDIO.normal[text];
+  if(!file)return browserSpeak(text,rate,lang,pitch);
+  player.src='content/audio/'+file;
+  player.defaultPlaybackRate=player.playbackRate=rate<.7?.8:1;   // "slow" buttons (loading a new file resets playbackRate)
+  player.play().catch(e=>{if(e.name!=='AbortError')browserSpeak(text,rate,lang,pitch)});
+}
+function stopVoice(){
+  player.pause();
+  if(tts&&tts.stop)tts.stop();
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+}
+function browserSpeak(text,rate,lang,pitch){
   if(tts){tts.speak(text,{language:lang,rate}).catch(()=>{});return}
   if('speechSynthesis' in window){try{
     speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);

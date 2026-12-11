@@ -21,6 +21,7 @@ VOICE, ENGINE, REGION, PROFILE = "Ivy", "neural", "eu-central-1", "yuli"
 PRONOUNCE = {
     # בלי זה "I read" נהגה בזמן עבר ("red") בכרטיס של המילה read (לקרוא)
     "read. I read a book at night.": 'read. I <w role="amazon:VB">read</w> a book at night.',
+    "I read a book.": 'I <w role="amazon:VB">read</w> a book.',
 }
 
 # טקסטים לדוגמה שמופיעים בעמוד המוקאפ (mockups/index.html)
@@ -30,6 +31,11 @@ MOCKUP = [
     ("Dan is hungry. He goes to a restaurant with his mom. He wants pizza and water.", False),
 ]
 
+# הטקסטים מהתוכן שכתוב בתוך האתר עצמו (index.html), כולל תיקוני הגייה לשמות האותיות.
+# נוצר בעזרת tools/site_texts.js
+SITE = json.loads((ROOT / "content" / "site_texts.json").read_text(encoding="utf-8"))
+PRONOUNCE.update(SITE["ssml"])
+
 
 def load(name, key):
     return json.loads((ROOT / "content" / f"{name}.json").read_text(encoding="utf-8"))[key]
@@ -38,6 +44,8 @@ def load(name, key):
 def texts():
     """(טקסט, לאט?) לכל מה שאפשר להשמיע. הטקסט חייב להיות זהה למה שהדף מבקש להשמיע."""
     yield from MOCKUP
+    for t in SITE["texts"]:
+        yield t, False
     for w in load("words", "words"):
         yield w["word"], False
         yield f"{w['word']}. {w['sentence']}", False

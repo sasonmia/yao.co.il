@@ -49,6 +49,9 @@ $bucket = Out 'BucketName'; $dist = Out 'DistributionId'
 
 aws s3 cp index.html "s3://$bucket/index.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload index.html"
 aws s3 cp admin.html "s3://$bucket/admin.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload admin.html"
+# Recorded audio: file names change when the text changes, so the browser may keep them; the index must stay fresh.
+aws s3 sync content/audio "s3://$bucket/content/audio" --region $Region --exclude "*" --include "*.mp3" --content-type audio/mpeg --cache-control "public,max-age=31536000,immutable" --size-only; Check "upload audio"
+aws s3 cp content/audio/index.json "s3://$bucket/content/audio/index.json" --region $Region --content-type "application/json; charset=utf-8" --cache-control no-cache; Check "upload audio index"
 aws cloudfront create-invalidation --distribution-id $dist --paths "/*" | Out-Null; Check "cloudfront invalidation"
 
 Write-Host ""
