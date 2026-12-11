@@ -56,6 +56,7 @@ def texts():
     for e in load("listening", "exercises"):
         yield e["tts_text"], False
         yield e["tts_text"], True
+        yield e["question"], False
     for g in load("grammar", "exercises"):
         yield g["sentence_template"].replace("___", g["answer"]), False
 

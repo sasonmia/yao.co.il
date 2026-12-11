@@ -29,6 +29,10 @@ aws s3 cp index.html "s3://$BUCKET/index.html" --region "$REGION" \
   --content-type "text/html; charset=utf-8" --cache-control "no-cache"
 aws s3 cp admin.html "s3://$BUCKET/admin.html" --region "$REGION" \
   --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+for n in words stories listening grammar; do
+  aws s3 cp "content/$n.json" "s3://$BUCKET/content/$n.json" --region "$REGION" \
+    --content-type "application/json; charset=utf-8" --cache-control "no-cache"
+done
 # Recorded audio: file names change when the text changes, so the browser may keep them; the index must stay fresh.
 aws s3 sync content/audio "s3://$BUCKET/content/audio" --region "$REGION" --exclude "*" --include "*.mp3" \
   --content-type audio/mpeg --cache-control "public,max-age=31536000,immutable" --size-only
