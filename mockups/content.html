@@ -32,7 +32,7 @@ details p{direction:ltr;text-align:left;margin:6px 0 0}
 <body>
 <header>
   <h1>📚 כל התכנים בעיצוב החדש</h1>
-  <p>בוחרים כיתה וסוג תוכן. אפשר ללחוץ על תשובות ועל 🔊. <a href="./">← חזרה למוקאפים</a></p>
+  <p>בוחרים כיתה וסוג תוכן. אפשר ללחוץ על תשובות ועל 🔊 (קול: Ivy). <a href="./">← חזרה למוקאפים</a></p>
 </header>
 <div class="filters" id="filters"></div>
 <div id="out">טוען…</div>
@@ -45,10 +45,21 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function speak(text,rate=.85){
+// קול מוקלט (Ivy, content/audio). אם אין קובץ לטקסט, משתמשים בקול של הדפדפן.
+let AUDIO={normal:{},slow:{}};
+const player=new Audio();
+const audioFor=(text,rate=.85)=>AUDIO[rate<.7?'slow':'normal'][text];
+function browserSpeak(text,rate){
   if(!window.speechSynthesis)return;
-  speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u);
+}
+function speak(text,rate=.85){
+  window.speechSynthesis?.cancel();
+  player.pause();
+  const file=audioFor(text,rate);
+  if(!file)return browserSpeak(text,rate);
+  player.src='/content/audio/'+file;
+  player.play().catch(e=>{if(e.name!=='AbortError')browserSpeak(text,rate)});
 }
 const speaker=(text,small)=>`<button class="speaker${small?' s':''}" data-say="${esc(text)}" aria-label="השמעה">🔊</button>`;
 const topBar=(i,n)=>`<div class="top"><div class="x">✕</div><div class="bar"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="count">${i}/${n}</span></div>`;
@@ -131,6 +142,7 @@ document.addEventListener('click',ev=>{
       const r=await fetch(`/content/${name}.json`);if(!r.ok)throw new Error(name+' '+r.status);
       DATA[name]=(await r.json())[key];
     }
+    try{const r=await fetch('/content/audio/index.json');if(r.ok)AUDIO=await r.json()}catch(e){}
     const m=location.hash.match(/^#(\w+)-([1-6])$/);if(m&&TYPES[m[1]]){type=m[1];grade=+m[2]}
     render();
   }catch(e){$('#out').textContent='שגיאה בטעינת התוכן: '+e.message+'. צריך להריץ דרך tools/preview_server.py'}

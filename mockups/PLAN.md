@@ -33,7 +33,7 @@
 כדי להוסיף תוכן מוסיפים שורה לקובץ ומריצים `python tools/validate_content.py`.
 לצפייה בכל פריט בעיצוב החדש: `python tools/preview_server.py` ואז http://localhost:8765/content.html
 
-ההקראה נעשית בדפדפן (TTS), ולכן אין צורך בקבצי שמע.
+ההקראה באנגלית היא בקול Ivy (Amazon Polly), מקבצים ב-`content/audio/`. אחרי הוספת תוכן מריצים `python tools/generate_audio.py`, שמייצר רק את מה שחסר.
 
 ### תיקונים שנעשו בתוכן המקורי
 - `gr56_pr_06`: רמז שגוי (הסיבה ל-doesn't היא גוף שלישי יחיד).
