@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuli – מוקאפים לעיצוב מחדש</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1F2A44; --muted:#4A5575; --cream:#FFF7E8; --page:#EEF1F8; --line:#E3DCCB;
+  /* צבע לכל נושא: main לכפתורים (טקסט לבן), edge לתחתית הלחיצה, soft לרקע */
+  --abc:#C2185B; --abc-e:#8C0F40; --abc-s:#FFE3EE;
+  --voc:#1565C0; --voc-e:#0D4486; --voc-s:#E1EFFF;
+  --story:#2E7D32; --story-e:#1B5220; --story-s:#E3F4E1;
+  --gram:#B84A00; --gram-e:#833400; --gram-s:#FFEAD6;
+  --listen:#6A3FB5; --listen-e:#48277F; --listen-s:#EFE7FD;
+  --sun:#FFC233; --sun-e:#C98F00; --ok:#1E7B34; --ok-s:#DCF5E0; --bad:#C62828; --bad-s:#FFE4E4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Rubik,'Segoe UI',Arial,sans-serif;line-height:1.45}
+.en{font-family:Quicksand,'Segoe UI',sans-serif;direction:ltr;unicode-bidi:isolate;font-weight:700}
+header{background:#fff;border-bottom:3px solid var(--ink);padding:18px 20px}
+header h1{margin:0 0 4px;font-size:26px}
+header p{margin:0;color:var(--muted)}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d5d9e6;padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--sun)}
+section{padding:26px 20px 8px;max-width:1300px;margin:0 auto}
+section h2{margin:0 0 4px;font-size:22px}
+section>p{margin:0 0 18px;color:var(--muted);max-width:760px}
+.screens{display:flex;flex-wrap:wrap;gap:30px 26px}
+figure{margin:0;width:340px;max-width:100%}
+figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+figcaption b{display:block;color:var(--ink);font-size:16px}
+.phone{height:680px;background:var(--cream);border:8px solid var(--ink);border-radius:40px;overflow:hidden;display:flex;flex-direction:column}
+.phone.big{background:#F4F6FF}
+.body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.btn{--c:var(--voc);--e:var(--voc-e);display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-bottom:5px solid var(--e);border-radius:16px;background:var(--c);color:#fff;font:700 18px Rubik,sans-serif;cursor:pointer;padding:6px 12px}
+.btn:active{transform:translateY(3px);border-bottom-width:2px}
+.btn.white{--c:#fff;--e:#C9C2AE;color:var(--ink);border:2px solid #C9C2AE;border-bottom-width:5px}
+.btn.sun{--c:var(--sun);--e:var(--sun-e);color:var(--ink)}
+.kid .btn{min-height:66px;font-size:21px;border-radius:20px}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+.abc{--c:var(--abc);--e:var(--abc-e);--s:var(--abc-s)}
+.voc{--c:var(--voc);--e:var(--voc-e);--s:var(--voc-s)}
+.story{--c:var(--story);--e:var(--story-e);--s:var(--story-s)}
+.gram{--c:var(--gram);--e:var(--gram-e);--s:var(--gram-s)}
+.listen{--c:var(--listen);--e:var(--listen-e);--s:var(--listen-s)}
+.owl{display:flex;gap:10px;align-items:center}
+.owl i{font-style:normal;font-size:52px}
+.bubble{flex:1;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 12px;font-weight:500}
+.title{text-align:center;font-size:22px;font-weight:800;margin:0}
+.field{border:2px solid #8A91A8;border-radius:14px;background:#fff;padding:13px 14px;color:var(--muted)}
+.tabs{display:flex;gap:8px}
+.tabs .btn{font-size:15px;min-height:46px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{background:#fff;border:3px solid var(--ink);border-bottom-width:7px;border-radius:22px;padding:10px;text-align:center;font-weight:700;cursor:pointer}
+.pick span{display:block;font-size:40px}
+.pick small{display:block;color:var(--muted);font-weight:500}
+/* top bar of a lesson */
+.top{display:flex;align-items:center;gap:10px}
+.x{width:44px;height:44px;border-radius:14px;border:2px solid #C9C2AE;background:#fff;font-size:20px;display:grid;place-items:center;flex:none}
+.bar{flex:1;height:18px;background:#E4E0D4;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.count{font-weight:700;font-size:14px;direction:ltr}
+.speaker{--c:var(--listen);--e:var(--listen-e);width:104px;height:104px;border-radius:50%;border:0;border-bottom:7px solid var(--e);background:var(--c);font-size:48px;margin:0 auto;display:grid;place-items:center;cursor:pointer;flex:none}
+.speaker.s{width:70px;height:70px;font-size:30px}
+.card{background:#fff;border-radius:24px;border:3px solid var(--ink);padding:16px;text-align:center}
+.emo{font-size:96px;line-height:1.15}
+.word{font-size:62px;line-height:1.1}
+.word .v{color:var(--abc)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{min-height:96px;background:#fff;border:3px solid var(--ink);border-bottom-width:7px;border-radius:20px;font-size:50px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.opt.txt{min-height:54px;font-size:23px;flex:none}
+.opt.ok{background:var(--ok-s);border-color:var(--ok)}
+.opt.bad{background:var(--bad-s);border-color:var(--bad);border-style:dashed}
+.opt .mark{font-size:24px;font-weight:800}
+.opt.ok .mark{color:var(--ok)} .opt.bad .mark{color:var(--bad)}
+.sheet{margin:auto -16px -16px;padding:16px;border-top:4px solid var(--ok);background:var(--ok-s)}
+.sheet.no{border-color:var(--bad);background:var(--bad-s)}
+.sheet b{display:block;font-size:22px;margin-bottom:8px}
+.push{margin-top:auto}
+/* learning path (grades 1-2) */
+.path{display:flex;flex-direction:column;align-items:center;gap:7px;padding-top:4px}
+.node{width:92px;height:92px;border-radius:50%;background:var(--c);border-bottom:8px solid var(--e);display:grid;place-items:center;font-size:44px;position:relative;flex:none}
+.node.lock{background:#D8D5CB;border-color:#B4B0A2;filter:grayscale(1)}
+.node.now{outline:6px solid var(--sun);outline-offset:4px}
+.node small{position:absolute;bottom:-14px;background:#fff;border-radius:99px;font-size:13px;padding:0 6px;border:2px solid var(--ink);white-space:nowrap}
+.node:nth-child(odd){transform:translateX(52px)} .node:nth-child(even){transform:translateX(-52px)}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:#fff;border:2px solid #CBD1E6;border-radius:14px;padding:6px;text-align:center;font-weight:800}
+.stat small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.topic{display:flex;align-items:center;gap:12px;background:var(--s);border:3px solid var(--c);border-bottom-width:7px;border-radius:20px;padding:10px 12px;cursor:pointer}
+.topic .ic{width:52px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center;font-size:28px;flex:none}
+.topic b{display:block;font-size:18px}
+.topic small{color:var(--muted)}
+.topic .bar{height:10px;margin-top:5px;background:#fff}
+.topic .bar i{background:var(--c)}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #CBD1E6;border-radius:16px;padding:10px 12px;font-weight:700}
+.row .st{margin-inline-start:auto;color:#9A6B00;letter-spacing:2px}
+.hint{background:#FFF3CF;border:2px dashed #9A6B00;border-radius:14px;padding:8px 12px;font-size:15px}
+.sentence{font-size:28px;text-align:center}
+.gap-box{display:inline-block;min-width:66px;border-bottom:5px solid var(--gram)}
+.story-text{background:#fff;border:3px solid var(--story);border-radius:18px;padding:14px;font-size:19px;direction:ltr;text-align:left;line-height:1.8}
+.story-text mark{background:var(--sun);border-radius:6px;padding:0 3px}
+.mic{--c:var(--abc);--e:var(--abc-e)}
+.choice{display:flex;align-items:center;gap:14px;text-align:right;min-height:112px;background:#fff;border:3px solid #C9C2AE;border-bottom-width:7px;border-radius:22px;padding:14px;font-family:inherit;color:var(--ink);cursor:pointer}
+.choice>span:first-child{font-size:46px}
+.choice b{display:block;font-size:19px}
+.choice small{display:block;color:var(--muted);font-size:14px}
+.choice.on{border-color:var(--c);background:var(--s)}
+.stars{text-align:center;font-size:62px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.sw{background:var(--c);color:#fff;border-radius:16px;border-bottom:6px solid var(--e);padding:14px 18px;min-width:150px;font-weight:700}
+.sw small{display:block;font-weight:400}
+.new{display:inline-block;background:var(--sun);color:var(--ink);border-radius:8px;padding:0 7px;font-size:12px;font-weight:800;vertical-align:middle}
+footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🦉 Yuli – מוקאפים לעיצוב מחדש</h1>
+  <p>טיוטה לדיון. האתר החי לא השתנה. <span class="new">חדש</span> = משהו שלא קיים היום באתר.</p>
+</header>
+<nav>
+  <a href="#colors">צבעים</a><a href="#enter">1. כניסה</a><a href="#kid">2. כיתות א׳–ב׳</a><a href="#big">3. כיתות ג׳–ו׳</a><a href="#practice">4. תרגול ומשוב</a><a href="#end">5. סיום וניהול</a>
+</nav>
+
+<section id="colors">
+  <h2>צבע קבוע לכל נושא</h2>
+  <p>הילד מזהה את הנושא לפי צבע ואייקון. הצבעים כהים מספיק לטקסט לבן, ונכון / לא נכון מסומנים גם ב-✓ / ✗ ולא רק בצבע.</p>
+  <div class="swatches">
+    <div class="sw abc">🔡 אותיות<small>ורוד</small></div>
+    <div class="sw voc">🔤 אוצר מילים<small>כחול</small></div>
+    <div class="sw story">📖 סיפורים<small>ירוק</small></div>
+    <div class="sw gram">🧩 דקדוק<small>כתום</small></div>
+    <div class="sw listen">👂 הבנת הנשמע<small>סגול</small></div>
+  </div>
+</section>
+
+<section id="enter">
+  <h2>1. כניסה, כיתה ונקודת התחלה</h2>
+  <p>משותף לכל הגילאים.</p>
+  <div class="screens">
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="stars">🦉</div>
+        <p class="title">!Hi, I'm Yuli<br>בואו נלמד אנגלית</p>
+        <button class="btn sun push">▶️ להתחיל כאורח</button>
+        <div class="tabs"><button class="btn voc">יש לי משתמש</button><button class="btn white">הרשמה</button></div>
+        <div class="field">👤 שם משתמש</div>
+        <div class="field">🔒 סיסמה</div>
+        <button class="btn story">כניסה</button>
+        <div style="text-align:center;font-size:13px;margin-bottom:auto"><u>שכחתי סיסמה</u> · <u>פרטיות</u></div>
+      </div></div>
+      <figcaption><b>כניסה</b>כפתור אורח בולט למעלה, ופחות טקסט מהמסך הנוכחי.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="owl"><i>🦉</i><div class="bubble">באיזו כיתה אתם? 🔊</div></div>
+        <div class="grid2">
+          <button class="pick"><span>🐣</span>כיתה א׳</button>
+          <button class="pick"><span>🐥</span>כיתה ב׳</button>
+          <button class="pick"><span>🦊</span>כיתה ג׳</button>
+          <button class="pick"><span>🦉</span>כיתה ד׳</button>
+          <button class="pick"><span>🚀</span>כיתה ה׳ <i class="new">חדש</i></button>
+          <button class="pick"><span>🏆</span>כיתה ו׳ <i class="new">חדש</i></button>
+        </div>
+        <div class="hint push">הבחירה קובעת את מצב התצוגה: א׳–ב׳ מאויר, ג׳–ו׳ משחקי.</div>
+      </div></div>
+      <figcaption><b>בחירת כיתה</b>היום יש רק א׳–ד׳. לה׳–ו׳ צריך גם תוכן.</figcaption>
+    </figure>
+    <figure id="start">
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">→</div><div class="bar"><i style="width:75%"></i></div></div>
+        <div class="owl"><i>🦉</i><div class="bubble">בואו נמצא מאיפה להתחיל! 🔊</div></div>
+        <button class="choice voc push" aria-pressed="false"><span>📘</span><span><b>מתחילים מההתחלה</b><small>השיעור הראשון של הכיתה שלי</small></span></button>
+        <button class="choice listen on" aria-pressed="true"><span>🧭</span><span><b>בואו נגלה מה אני כבר יודע</b><small>משחק קצר של 6–8 שאלות</small></span></button>
+        <button class="btn story push">להמשיך</button>
+      </div></div>
+      <figcaption><b>מאיפה מתחילים? <i class="new">חדש</i></b>רק בכיתות ג׳–ו׳. בא׳–ב׳ עוברים ישר למפת התחנות.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:33%"></i></div><span class="count">2/6</span></div>
+        <div class="owl"><i>🦉</i><div class="bubble">מה זה? 🔊</div></div>
+        <div class="card"><div class="emo">🍎</div></div>
+        <button class="opt txt en">banana</button>
+        <button class="opt txt en">apple</button>
+        <button class="opt txt en">bread</button>
+        <button class="btn white push">🤷 עוד לא יודע</button>
+      </div></div>
+      <figcaption><b>שאלון הרמה <i class="new">חדש</i></b>מתחיל קל ונעשה קשה. בלי נכון / לא נכון, כדי לא להלחיץ.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="stars push">🦉🎉</div>
+        <p class="title">מצאתי לך מקום להתחיל!</p>
+        <div class="topic voc"><div class="ic">🐶</div><div style="flex:1"><b>אוצר מילים: חיות</b><small>מקבץ 3</small></div></div>
+        <button class="btn story push">יאללה, מתחילים</button>
+        <button class="btn white">להתחיל מההתחלה</button>
+      </div></div>
+      <figcaption><b>המלצה <i class="new">חדש</i></b>לא מציגים ציון, ואפשר לבחור אחרת.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="kid" class="kid">
+  <h2>2. כיתות א׳–ב׳: מצב מאויר</h2>
+  <p>כפתורים של 64 פיקסלים ומעלה, כמעט בלי טקסט, הכול מוקרא. רקע שמנת חם.</p>
+  <div class="screens">
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="top"><div class="x">👤</div><div class="bar"><i style="width:40%"></i></div><b>⭐ 12</b></div>
+        <div class="owl"><i>🦉</i><div class="bubble">לחצו על העיגול הזוהר! 🔊</div></div>
+        <div class="path">
+          <div class="node abc">🔡<small>⭐⭐⭐</small></div>
+          <div class="node abc">🅱️<small>⭐⭐</small></div>
+          <div class="node voc now">🐶<small>עכשיו</small></div>
+          <div class="node voc lock">🍎</div>
+          <div class="node listen lock">👂</div>
+        </div>
+      </div></div>
+      <figcaption><b>בית: מפת תחנות <i class="new">חדש</i></b>שביל במקום רשימת כרטיסים. הצבע מסמן את הנושא.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:30%"></i></div><span class="count">3/10</span></div>
+        <div class="card"><div class="emo">🐶</div><div class="word en">d<span class="v">o</span>g</div><div>כלב</div></div>
+        <button class="speaker" aria-label="השמעה">🔊</button>
+        <button class="btn story push">הבא ⬅️</button>
+      </div></div>
+      <figcaption><b>כרטיס מילה</b>התנועה (a e i o u) בצבע שונה. משימה אחת במסך.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:50%"></i></div><span class="count">5/10</span></div>
+        <button class="speaker" aria-label="השמעה">🔊</button>
+        <p class="title">?Where is the cat</p>
+        <div class="opts">
+          <button class="opt">🐶</button><button class="opt">🐱</button>
+          <button class="opt">🐟</button><button class="opt">🐴</button>
+        </div>
+        <div class="hint push">בכיתות א׳–ב׳ אפשר להציג 3 תשובות, כמו מצב התמיכה היום.</div>
+      </div></div>
+      <figcaption><b>שומעים ובוחרים</b>רמקול גדול להשמעה חוזרת.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:70%"></i></div><span class="count">7/10</span></div>
+        <div class="card"><div class="emo">🍎</div><div class="word en"><span class="v">a</span>ppl<span class="v">e</span></div></div>
+        <div class="owl"><i>🦉</i><div class="bubble">!Say it<br>תגידו בקול</div></div>
+        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <button class="btn mic push">🎤 לחצו ודברו</button>
+      </div></div>
+      <figcaption><b>אומרים בקול</b></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="big">
+  <h2>3. כיתות ג׳–ו׳: מצב משחקי</h2>
+  <p>צבעים רוויים, רמה, נקודות ורצף. בלי להרגיש "תינוקי".</p>
+  <div class="screens">
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">👤</div><b style="flex:1">היי נועה · רמה 4</b></div>
+        <div class="stats"><div class="stat">⚡ 320<small>נקודות</small></div><div class="stat">🔥 5<small>ימים ברצף</small></div><div class="stat">⭐ 48<small>כוכבים</small></div></div>
+        <div class="topic voc"><div class="ic">🔤</div><div style="flex:1"><b>אוצר מילים</b><small>200 מילים</small><div class="bar"><i style="width:60%"></i></div></div></div>
+        <div class="topic gram"><div class="ic">🧩</div><div style="flex:1"><b>דקדוק</b><small>TO BE, הווה פשוט</small><div class="bar"><i style="width:35%"></i></div></div></div>
+        <div class="topic story"><div class="ic">📖</div><div style="flex:1"><b>סיפורים</b><small>קוראים ועונים</small><div class="bar"><i style="width:20%"></i></div></div></div>
+        <div class="topic listen"><div class="ic">👂</div><div style="flex:1"><b>הבנת הנשמע <i class="new">חדש</i></b><small>מקשיבים ועונים</small><div class="bar"><i style="width:0"></i></div></div></div>
+        <button class="btn sun push">▶️ להמשיך מאיפה שעצרתי</button>
+      </div></div>
+      <figcaption><b>בית: כרטיסי נושאים</b>נקודות ורצף ימים הם <i class="new">חדש</i> ודורשים שמירה בשרת.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">→</div><b style="flex:1">אוצר מילים</b></div>
+        <div class="topic voc"><div class="ic">🎨</div><div style="flex:1"><b>צבעים</b><small>10 מילים</small><div class="bar"><i style="width:100%"></i></div></div><b>✓</b></div>
+        <div class="topic voc"><div class="ic">🔢</div><div style="flex:1"><b>מספרים</b><small>10 מילים</small><div class="bar"><i style="width:70%"></i></div></div></div>
+        <div class="topic voc"><div class="ic">🐶</div><div style="flex:1"><b>חיות</b><small>10 מילים</small><div class="bar"><i style="width:10%"></i></div></div></div>
+        <div class="row">🍎 אוכל<span class="st">☆☆☆</span></div>
+        <div class="row">👪 משפחה<span class="st">☆☆☆</span></div>
+        <div class="row">🏫 בית ספר<span class="st">☆☆☆</span></div>
+      </div></div>
+      <figcaption><b>בחירת מקבץ</b></figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">→</div><b style="flex:1">🐶 חיות</b><span class="count">12/30 ⭐</span></div>
+        <div class="row">🎧 שומעים ולומדים<span class="st">★★★</span></div>
+        <div class="row">👂 שומעים ובוחרים<span class="st">★★★</span></div>
+        <div class="row">👀 קוראים ובוחרים<span class="st">★★☆</span></div>
+        <div class="row" style="border:4px solid var(--voc);background:var(--voc-s)">🔗 מחברים זוגות<span class="st">▶</span></div>
+        <div class="row">🃏 משחק זיכרון<span class="st">☆☆☆</span></div>
+        <div class="row">🔀 מסדרים אותיות<span class="st">☆☆☆</span></div>
+        <div class="row">🔡 האות החסרה<span class="st">☆☆☆</span></div>
+        <div class="row">✍️ מעתיקים מילה<span class="st">☆☆☆</span></div>
+        <div class="row">🎤 אומרים בקול<span class="st">☆☆☆</span></div>
+      </div></div>
+      <figcaption><b>תחנות בתוך מקבץ</b>התחנה הבאה מודגשת.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="practice">
+  <h2>4. תרגול ומשוב</h2>
+  <p>מבנה אחיד לכל תרגיל: מד התקדמות למעלה, משימה אחת באמצע, משוב מיידי למטה. אפשר ללחוץ על התשובות במסך הראשון.</p>
+  <div class="screens">
+    <figure>
+      <div class="phone big"><div class="body" id="demo">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:40%"></i></div><span class="count">4/10</span></div>
+        <p class="title">משלימים את המשפט</p>
+        <div class="card sentence en">She <span class="gap-box">&nbsp;</span> my sister.</div>
+        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <button class="opt txt en" data-a="0">am</button>
+        <button class="opt txt en" data-a="1">is</button>
+        <button class="opt txt en" data-a="0">are</button>
+        <div class="hint">💡 רמז: עם he / she / it משתמשים ב-<span class="en">is</span></div>
+        <div id="fb" class="push" aria-live="polite"></div>
+      </div></div>
+      <figcaption><b>דקדוק עם רמז בעברית</b>נסו ללחוץ על תשובה.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:50%"></i></div><span class="count">5/10</span></div>
+        <p class="title">משלימים את המשפט</p>
+        <div class="card sentence en">We <span class="gap-box">are</span> happy.</div>
+        <button class="opt txt en">am<span class="mark"></span></button>
+        <button class="opt txt en ok">are <span class="mark">✓</span></button>
+        <button class="opt txt en">is</button>
+        <div class="sheet"><b>✓ מעולה! +10 ⚡</b><button class="btn story">להמשיך</button></div>
+      </div></div>
+      <figcaption><b>תשובה נכונה</b></figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:50%"></i></div><span class="count">5/10</span></div>
+        <p class="title">משלימים את המשפט</p>
+        <div class="card sentence en">We <span class="gap-box">&nbsp;</span> happy.</div>
+        <button class="opt txt en bad">is <span class="mark">✗</span></button>
+        <button class="opt txt en">are</button>
+        <button class="opt txt en">am</button>
+        <div class="sheet no"><b>כמעט! נסו שוב</b><button class="btn gram">🔊 לשמוע רמז</button></div>
+      </div></div>
+      <figcaption><b>טעות</b>אדום עדין, קו מקווקו וסימן ✗, בלי "נכשלת".</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:20%"></i></div><span class="count">1/5</span></div>
+        <p class="title">מקשיבים ועונים <i class="new">חדש</i></p>
+        <button class="speaker" aria-label="השמעה">🔊</button>
+        <button class="btn white">🐢 להשמיע לאט</button>
+        <div class="card sentence en">What does Dan want?</div>
+        <button class="opt txt en">🍕 pizza</button>
+        <button class="opt txt en">🥗 salad</button>
+        <button class="opt txt en">🧃 juice</button>
+      </div></div>
+      <figcaption><b>הבנת הנשמע</b>הטקסט לא מוצג, רק נשמע. התוכן כאן לדוגמה.</figcaption>
+    </figure>
+    <figure>
+      <div class="phone big"><div class="body">
+        <div class="top"><div class="x">✕</div><div class="bar"><i style="width:60%"></i></div><span class="count">3/5</span></div>
+        <p class="title">📖 At the Restaurant</p>
+        <div class="story-text en">Dan is <mark>hungry</mark>. He goes to a restaurant with his mom. He wants pizza and water.</div>
+        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <div class="hint">👆 לוחצים על מילה כדי לשמוע אותה ולראות תרגום: <span class="en">hungry</span> = רעב</div>
+        <button class="btn story push">לשאלות</button>
+      </div></div>
+      <figcaption><b>סיפור</b>תרגום בלחיצה על מילה <i class="new">חדש</i>. הטקסט לדוגמה.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="end">
+  <h2>5. סיום יחידה וניהול</h2>
+  <p>חיזוק בסוף, והגדרות במקום נפרד שלא מפריע ללמידה.</p>
+  <div class="screens">
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="stars push">⭐⭐⭐</div>
+        <p class="title">!Super<br>מדהים, שלושה כוכבים</p>
+        <div class="stars">🦉🎉</div>
+        <div class="stats"><div class="stat">9/10<small>תשובות נכונות</small></div><div class="stat">+90 ⚡<small>נקודות</small></div></div>
+        <button class="btn story push">לחלק הבא ⬅️</button>
+        <button class="btn white">🔁 עוד פעם</button>
+        <button class="btn white">🏠 לתפריט</button>
+      </div></div>
+      <figcaption><b>מסך סיום</b></figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="body">
+        <div class="top"><div class="x">→</div><b style="flex:1">אזור הורים</b></div>
+        <div class="stats"><div class="stat">65<small>מילים שנלמדו</small></div><div class="stat">3<small>ימים השבוע</small></div></div>
+        <div class="card" style="text-align:right"><b>מילים לחזרה <i class="new">חדש</i></b><div class="en" style="margin-top:6px">kitchen · share · wash</div></div>
+        <div class="row">🎓 שינוי כיתה</div>
+        <div class="row">🔒 החלפת סיסמה</div>
+        <div class="row">↩️ החלפת משתמש</div>
+        <div class="row" style="color:var(--bad)">🗑️ מחיקת משתמש</div>
+      </div></div>
+      <figcaption><b>ניהול והתקדמות</b>השרת כבר שומר מילים שטעו בהן, וצריך רק להציג אותן.</figcaption>
+    </figure>
+  </div>
+</section>
+<footer>מוקאפ בלבד: הכפתורים לא מחוברים לאתר.</footer>
+<script>
+const fb=document.getElementById('fb'), opts=document.querySelectorAll('#demo .opt');
+opts.forEach(b=>b.onclick=()=>{
+  opts.forEach(o=>{o.classList.remove('ok','bad');o.querySelector('.mark')?.remove()});
+  const ok=b.dataset.a==='1';
+  b.classList.add(ok?'ok':'bad');
+  b.insertAdjacentHTML('beforeend',`<span class="mark">${ok?'✓':'✗'}</span>`);
+  fb.innerHTML=`<div class="sheet ${ok?'':'no'}"><b>${ok?'✓ מעולה!':'כמעט! נסו שוב'}</b></div>`;
+});
+const choices=document.querySelectorAll('.choice');
+choices.forEach(c=>c.onclick=()=>choices.forEach(o=>{o.classList.toggle('on',o===c);o.setAttribute('aria-pressed',o===c)}));
+</script>
+</body>
+</html>
