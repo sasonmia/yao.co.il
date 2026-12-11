@@ -4,8 +4,19 @@
     {
       "name": "mockups",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["tools/preview_server.py"],
+      "runtimeArgs": [
+        "tools/preview_server.py"
+      ],
       "port": 8765
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/preview_server.py",
+        "--site"
+      ],
+      "port": 8766
     }
   ]
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yuli</title>
 <meta name="description" content="יולי הינשוף: תרגול אנגלית ודיבור – 200 מילים, דקדוק ראשון ושיחה.">
-<meta name="theme-color" content="#14B8A6">
+<meta name="theme-color" content="#1565C0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🦉%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#FFF8E7;--ink:#1F2A44;--teal:#14B8A6;--teal-d:#0E8F82;--sun:#FFB020;--coral:#FF6B6B;--line:#EADFC6;--ok:#22A559;--bad:#E5484D}
@@ -107,6 +107,52 @@ a.big-card{text-decoration:none;color:inherit}
 .bar i{display:block;height:100%;background:var(--teal)}
 @media(max-width:480px){#owlwrap{width:70px}.card .emo{font-size:80px}.memgrid .tile{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* ---------- redesign: a colour per topic, tactile buttons, clear feedback ---------- */
+:root{--bg:#FFF7E8;--ok:#1E7B34;--bad:#C62828}
+body{--teal:#1565C0;--teal-d:#0D4486;--soft:#E1EFFF}
+body[data-topic=abc]{--teal:#C2185B;--teal-d:#8C0F40;--soft:#FFE3EE}
+body[data-topic=voc]{--teal:#1565C0;--teal-d:#0D4486;--soft:#E1EFFF}
+body[data-topic=gram]{--teal:#B84A00;--teal-d:#833400;--soft:#FFEAD6}
+body[data-topic=prac]{--teal:#2E7D32;--teal-d:#1B5220;--soft:#E3F4E1}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+.btn{min-height:48px;box-shadow:none;border-bottom:5px solid var(--teal-d)}
+.btn:active{transform:translateY(3px);box-shadow:none;border-bottom-width:2px}
+.btn.ghost{border:2px solid #C9C2AE;border-bottom-width:5px;box-shadow:none}
+.btn.sun{box-shadow:none;border-bottom-color:#C98F00}
+.btn.ghost:active,.btn.sun:active{border-bottom-width:2px}
+.exitrow .btn,.nav .btn{min-height:42px}
+.opt,.tile,.tile-btn,.big-card{box-shadow:none;border-bottom-width:7px}
+.opt:active,.tile:active,.tile-btn:active,.big-card:active{box-shadow:none;transform:translateY(3px);border-bottom-width:3px}
+.tile-btn{border-color:#C9C2AE}
+.tile-btn:hover{border-color:var(--teal);background:var(--soft)}
+.opt.ok{background:#DCF5E0;border-color:var(--ok);box-shadow:none}
+.opt.bad{background:#FFE4E4;border-color:var(--bad);border-style:dashed;box-shadow:none}
+.opt.ok::after{content:' ✓';color:var(--ok);font-weight:800}
+.opt.bad::after{content:' ✗';color:var(--bad);font-weight:800}
+.tile.done{background:#DCF5E0}
+.ex,.b.bot{background:var(--soft)}
+.bar{height:12px;border-radius:99px;background:#E4E0D4}
+.prog.withbar{display:flex;align-items:center;gap:10px;direction:rtl}
+.prog.withbar::before{content:'';flex:1;height:16px;border-radius:99px;background:linear-gradient(to left,var(--ok) var(--p),#E4E0D4 var(--p))}
+.prog.withbar{unicode-bidi:normal}
+.prog .count{direction:ltr;unicode-bidi:isolate}
+.fb[data-state]{unicode-bidi:plaintext;border-radius:16px;padding:12px;border:3px solid var(--ok);background:#DCF5E0}
+.fb[data-state=again]{border-color:var(--bad);border-style:dashed;background:#FFE4E4}
+.big-card[data-t]{background:var(--card-soft);border-color:var(--card)}
+.big-card[data-t] .ic{background:var(--card);border-radius:14px;height:56px;display:grid;place-items:center;font-size:30px}
+.big-card[data-t] .bar{background:#fff}
+.big-card[data-t] .bar i{background:var(--card)}
+.big-card small{color:#4A5575}
+.big-card[data-t=abc]{--card:#C2185B;--card-soft:#FFE3EE}
+.big-card[data-t=voc]{--card:#1565C0;--card-soft:#E1EFFF}
+.big-card[data-t=gram]{--card:#B84A00;--card-soft:#FFEAD6}
+.big-card[data-t=prac]{--card:#2E7D32;--card-soft:#E3F4E1}
+/* grades 1-2: bigger targets */
+body.kid .btn{min-height:64px;font-size:21px;border-radius:20px}
+body.kid .exitrow .btn,body.kid .nav .btn{min-height:48px;font-size:17px}
+body.kid .opt{min-height:88px}
+body.kid .big-card{padding:20px 16px}
+body.kid .big-card b{font-size:23px}
 </style>
 </head>
 <body>
@@ -246,6 +292,13 @@ let tts=null,dict=null,activeL=null;
 let talkTimer=null;
 function owlTalk(text){const o=$('#owl');o.classList.add('talking');clearTimeout(talkTimer);talkTimer=setTimeout(()=>o.classList.remove('talking'),Math.min(6000,500+text.length*65))}
 const HEB=/[\u0590-\u05FF]/;
+const isKid=()=>S.level==='1'||S.level==='2';
+const topic=t=>{document.body.dataset.topic=t};
+function stopSpeech(){
+  if(tts&&tts.stop)tts.stop();
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  clearTimeout(talkTimer);const o=$('#owl');if(o)o.classList.remove('talking');
+}
 function speak(text,rate=.85,lang='en',pitch){
   owlTalk(text);
   if(tts){tts.speak(text,{language:lang,rate}).catch(()=>{});return}
@@ -260,7 +313,13 @@ function speak(text,rate=.85,lang='en',pitch){
 }
 function say(he,en,spokenHe){
   const b=$('#bubble');b.replaceChildren();
-  if(he){b.append(el('div',{html:he}));const t=he.replace(/<[^>]+>/g,'');if(t&&spokenHe===true)speak(t,.95,HEB.test(t)?'he':'en')}   // spoken only on activity screens that ask for it
+  if(he){
+    const line=el('div',{html:he}),t=he.replace(/<[^>]+>/g,''),isHe=HEB.test(t);
+    if(isHe)line.append(' ',el('button',{class:'spk','aria-label':'שמעו בעברית',onclick:()=>speak(t,.95,'he')},'🔊'));
+    b.append(line);
+    // spoken only on activity screens that ask for it; Hebrew plays by itself only in grades 1-2
+    if(t&&spokenHe===true&&(!isHe||isKid()))speak(t,.95,isHe?'he':'en');
+  }
   if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));}
 }
 function micButton(onFinal){
@@ -288,7 +347,19 @@ const syncExit=()=>{const r=$('#exitrow');if(!r)return;const on=!!S.name;
   if(on&&!r.firstChild)r.append(el('button',{class:'btn ghost',onclick:logout},'🚪 יציאה'));
   else if(!on&&r.firstChild)r.replaceChildren()};
 new MutationObserver(syncExit).observe(main,{childList:true});
-function view(...nodes){main.replaceChildren(...nodes.filter(Boolean));window.scrollTo(0,0)}
+function decorate(){
+  main.querySelectorAll('.prog:not(.withbar)').forEach(p=>{
+    const m=p.textContent.match(/^(\d+) \/ (\d+)$/);if(!m)return;
+    p.classList.add('withbar');p.style.setProperty('--p',Math.round((m[1]-1)/m[2]*100)+'%');
+    p.replaceChildren(el('span',{class:'count'},p.textContent));
+  });
+  main.querySelectorAll('.fb').forEach(f=>{
+    const t=f.textContent.trim(),state=/^(✅|🎉|👍)/u.test(t)?'good':/^🙂/u.test(t)?'again':'';
+    if(state){if(f.dataset.state!==state)f.dataset.state=state}else if(f.dataset.state)delete f.dataset.state;
+  });
+}
+new MutationObserver(decorate).observe(main,{childList:true,subtree:true});
+function view(...nodes){stopSpeech();document.body.classList.toggle('kid',isKid());main.replaceChildren(...nodes.filter(Boolean));window.scrollTo(0,0)}
 function navBar(title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost',onclick:back},'→ חזרה'):el('span'),el('span',{class:'crumb'},title),extra||el('span'))}
 
 /* ---------- DATA: 200 words, 20 chunks x 10 ---------- */
@@ -352,7 +423,7 @@ function runQuiz(c,qs,done){
     q.opts.forEach((o,k)=>{
       const b=el('button',{class:'opt'+(q.emoji?' emoji':''),dir:'ltr',type:'button',onclick:()=>{
         if(locked)return;
-        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great!';if(q.say)speak(q.say);setTimeout(()=>{i++;show()},900)}
+        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great!';if(q.say)speak(q.say);setTimeout(()=>{if(!c.isConnected)return;i++;show()},900)}
         else{if(first){const w=String(q.say||q.listen||'');if(w&&w.length<=40)missBuf.push(w)}first=false;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');fb.textContent='🙂 לא נורא, נסו שוב';if(easy()){const h=q.say||q.listen;if(h&&String(h).length<=40)speak(String(h),.7)}}
       }},o);
       opts.append(b);
@@ -434,7 +505,7 @@ function stScramble(c,x){
     };
     const check=()=>{
       if(ans.length!==tiles.length)return;
-      if(ans.map(t=>t.ch).join('')===en){fb.textContent='✅ '+en;speak(en);i++;setTimeout(next,1200)}
+      if(ans.map(t=>t.ch).join('')===en){fb.textContent='✅ '+en;speak(en);i++;setTimeout(()=>c.isConnected&&next(),1200)}
       else{errs++;fb.textContent='🙂 כמעט! נסו שוב';ansBox.classList.add('shake');setTimeout(()=>{ans=[];draw()},800)}
     };
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ws.length}`),P(`<span class="emo">${visH(em)}</span>${he}`),ansBox,pool,fb,el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>speak(en,.75)},'🔊 רמז: שמעו')));
@@ -462,7 +533,7 @@ function stCopy(c,x){
     const fb=el('div',{class:'fb'});
     const go=()=>{
       const v=inp.value.trim();if(!v)return;
-      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great!';speak(en);i++;setTimeout(next,1000)}
+      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great!';speak(en);i++;setTimeout(()=>c.isConnected&&next(),1000)}
       else{errs++;fb.textContent='🙂 בדקו שוב את האותיות';inp.select()}
     };
     inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
@@ -552,6 +623,7 @@ const mkFin=(c,key,ctrl)=>({finish:n=>finishScreen(c,key,n,ctrl),doneBar:prev=>d
 
 /* ---------- Privacy ---------- */
 function privacy(){
+  topic('');
   say('כמה מילים על פרטיות');
   view(navBar('פרטיות',home),el('div',{class:'lesson'},el('h3',{},'פרטיות'),
     el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, כתובת המייל, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרים הקלטות קול, כתובות מייל או שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
@@ -569,6 +641,7 @@ function setLevel(l){
   home();
 }
 function levelPicker(){
+  topic('');
   say('באיזו כיתה אתם? בחרו, ואני אכין לכם משימות מתאימות.',null);
   view(el('div',{class:'lesson'},el('h3',{style:'text-align:center'},'באיזו כיתה אתם?'),el('p',{style:'text-align:center'},'בחרו את הכיתה שלכם, ונתאים את המשימות. אפשר לשנות בכל רגע.')),
     el('div',{class:'grid'},LEVELS.map(([k,t,ic])=>el('button',{class:'tile-btn'+(S.level===k?' on':''),onclick:()=>setLevel(k)},el('span',{class:'ic'},ic),el('div',{style:'font-weight:600'},t)))),
@@ -577,6 +650,7 @@ function levelPicker(){
 
 /* ---------- Password reset + user management ---------- */
 function resetView(){
+  topic('');
   say('שכחתם סיסמה? מזינים שם משתמש ומייל, ומנהל האתר ישלח סיסמה זמנית.');
   const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
   const un=el('input',Object.assign({type:'text',maxlength:'20',placeholder:'שם משתמש באנגלית',autocomplete:'username',dir:'ltr'},st));
@@ -590,6 +664,7 @@ function resetView(){
         catch(err){fb.textContent='🙂 אין חיבור לשרת. נסו שוב עוד רגע.'}}},un,em,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'שליחת בקשה')),fb)));
 }
 function userPanel(){
+  topic('');
   say('כאן אפשר לנהל את המשתמש.',null);
   const st={class:'text',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'};
   const msg=el('div',{class:'fb'});
@@ -616,6 +691,7 @@ function userPanel(){
 
 /* ---------- Home ---------- */
 function home(){
+  topic('');
   if(!S.name&&SERVER){
     say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.',null);
     const mode=window.__authMode||'login';
@@ -668,6 +744,7 @@ function home(){
   const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · 10 תחנות תרגול`,wp);
   const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
+  [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
   const cards=L<=2?[cABC,cWords]:L===3?[cWords,cGram,cABC]:[cWords,cGram,cPrac,cABC];
   const nameForm=null;
   view(
@@ -834,7 +911,7 @@ function stSWbuild(c,x){
       bank.replaceChildren(...pool.filter(t=>!got.includes(t)).map(t=>el('button',{class:'opt',type:'button',style:'min-width:64px;font-size:40px',onclick:()=>{
         got.push(t);speak(LNAME(t.ch),.6);draw();
         if(got.length===w[0].length){
-          if(got.map(g=>g.ch).join('')===w[0]){fb.textContent='✅ '+w[0];speak(w[0],.6);if(first)good++;i++;setTimeout(show,1300)}
+          if(got.map(g=>g.ch).join('')===w[0]){fb.textContent='✅ '+w[0];speak(w[0],.6);if(first)good++;i++;setTimeout(()=>c.isConnected&&show(),1300)}
           else{first=false;fb.textContent='🙂 כמעט! נסו שוב';setTimeout(()=>{got=[];draw()},700)}
         }}},t.ch)));
     };
@@ -849,16 +926,19 @@ const SWST=[
  {n:'Build the word',he:'בונים את המילה מאותיות',i:'🧱',f:stSWbuild}
 ];
 function lettersWords(){
+  topic('abc');
   say('עכשיו קוראים מילים קצרות!','Let\'s read short words!');
   view(navBar('מילים קצרות',lettersMenu),el('div',{class:'grid'},SWST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openSWStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l6_'+si]||0))))));
 }
 function openSWStation(si){
+  topic('abc');
   const st=SWST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersWords),c);
   say(st.he,null,true);
   st.f(c,{...mkFin(c,'l6_'+si,{again:()=>openSWStation(si),menu:lettersWords,next:si<SWST.length-1?()=>openSWStation(si+1):null})});
 }
 function lettersMenu(){
+  topic('abc');
   say('בואו נכיר את האותיות של האנגלית! קודם שומעים, אחר כך אומרים.','Let\'s learn the ABC!');
   view(navBar('ABC – האותיות',home),
     el('div',{class:'grid',dir:'ltr'},LGROUPS.map((g,gi)=>{
@@ -867,10 +947,12 @@ function lettersMenu(){
     }),el('button',{class:'tile-btn',onclick:lettersAll},el('span',{class:'ic'},'🔤'),el('div',{class:'en',style:'font-weight:600'},'A–Z'),el('small',{},'כל ה-ABC ביחד'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l5_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐')),el('button',{class:'tile-btn',onclick:lettersWords},el('span',{class:'ic'},'🐱'),el('div',{class:'en',style:'font-weight:600'},'cat · dog · sun'),el('small',{},'מילים קצרות'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l6_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐'))));
 }
 function lettersAll(){
+  topic('abc');
   say('עכשיו כל ה-ABC ביחד!','Now the whole ABC!');
   view(navBar('A–Z',lettersMenu),el('div',{class:'grid'},ALLST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openAllStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l5_'+si]||0))))));
 }
 function openAllStation(si){
+  topic('abc');
   const st=ALLST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersAll),c);
   say(st.he,null,true);
@@ -907,11 +989,13 @@ const ALLST=[
  {n:'Missing letter',he:'איזו אות חסרה?',i:'🧩',f:stAllMiss}
 ];
 function lettersGroup(gi){
+  topic('abc');
   say(`אותיות ${lgTitle(LGROUPS[gi])}. מתחילים מתחנה 1!`,'Let\'s go!');
   view(navBar(lgTitle(LGROUPS[gi]),lettersMenu),
     el('div',{class:'grid'},LST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openLetStation(gi,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`l${gi}_${si}`]||0))))));
 }
 function openLetStation(gi,si){
+  topic('abc');
   const st=LST[si],g=LGROUPS[gi];
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>lettersGroup(gi)),c);
@@ -921,6 +1005,7 @@ function openLetStation(gi,si){
 
 /* ---------- Words ---------- */
 function wordsMenu(){
+  topic('voc');
   say('בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-10 תחנות!','Pick a word group.');
   view(navBar('200 מילים',home),
     el('div',{class:'grid'},CH.slice(0,wordLimit(S.level)).map((ch,ci)=>{
@@ -929,12 +1014,14 @@ function wordsMenu(){
     })));
 }
 function chunkMenu(ci){
+  topic('voc');
   const ch=CH[ci];
   say(`מקבץ ${ci+1}: ${ch.t}. התחילו מתחנה 1!`,'Let\'s go!');
   view(navBar(`${ci+1}. ${ch.t}`,wordsMenu),
     el('div',{class:'grid'},STATIONS.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0))))));
 }
 function openStation(ci,si){
+  topic('voc');
   const st=STATIONS[si],ch=CH[ci];
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>chunkMenu(ci)),c);
@@ -961,7 +1048,7 @@ function runAssembly(c,items,done){
     };
     const check=()=>{
       if(ans.length!==tiles.length)return;
-      if(ans.map(t=>t.w).join(' ')===it.s){fb.textContent='✅ '+it.s;speak(it.s);i++;setTimeout(next,1500)}
+      if(ans.map(t=>t.w).join(' ')===it.s){fb.textContent='✅ '+it.s;speak(it.s);i++;setTimeout(()=>c.isConnected&&next(),1500)}
       else{errs++;fb.textContent='🙂 כמעט! נסו לסדר מחדש';setTimeout(()=>{ans=[];draw()},900)}
     };
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${items.length}`),P(`בנו את המשפט:<br><b>${it.he}</b>`),ansBox,pool,fb);
@@ -1030,6 +1117,7 @@ const G=[
 ];
 const GST=[{he:'לומדים',i:'📘'},{he:'משלימים מילה',i:'🧠'},{he:'הרכבת משפטים',i:'🧩'},{he:'מדברים עם Yuli',i:'💬'}];
 function grammarMenu(){
+  topic('gram');
   say('בואו נלמד דקדוק דרך משפטים ושיחה!','Let\'s learn grammar!');
   view(navBar('דקדוק A1',home),el('div',{class:'hero'},G.map((g,gi)=>S.level==='3'&&gi===3?null:(g=>{
     const s=[0,1,2,3].map(k=>S.stars[`g${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
@@ -1037,19 +1125,22 @@ function grammarMenu(){
   })(g)).filter(Boolean)));
 }
 function lessonMenu(gi){
+  topic('gram');
   const g=G[gi];
   say(g.t);
   view(navBar(g.t,grammarMenu),el('div',{class:'grid'},GST.map((st,k)=>el('button',{class:'tile-btn',onclick:()=>openG(gi,k)},el('span',{class:'ic'},st.i),el('div',{},`${k+1}. ${st.he}`),el('div',{class:'st'},starsStr(S.stars[`g${gi}_${k}`]||0))))));
 }
 function openG(gi,k){
+  topic('gram');
   const g=G[gi];const c=el('div');
   view(navBar(`${g.t} · ${GST[k].he}`,()=>lessonMenu(gi)),c);
   say(GST[k].he);
   const gk=`g${gi}_${k}`,gctrl={again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<3?()=>openG(gi,k+1):null};
   const fin=n=>finishScreen(c,gk,n,gctrl);
   if(k===0){
-    speak(g.intro.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(),.95,'he');   // the explanation is read aloud in Hebrew
-    c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
+    const intro=g.intro.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(),readIntro=()=>speak(intro,.95,'he');
+    if(isKid())readIntro();   // Hebrew plays by itself only in grades 1-2, otherwise on tap
+    c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),el('button',{class:'btn sun',onclick:readIntro},'🔊 שמעו את ההסבר'),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
       el('div',{class:'row'},doneBar(gk,gctrl)));
   }else if(k===1){
     runQuiz(c,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
@@ -1072,6 +1163,7 @@ const FREE=[
 {bot:'Goodbye! See you soon.',ok:/(bye|goodbye|see you)/i,model:'Goodbye!',reply:'Bye bye!'}
 ];
 function freeTalk(){
+  topic('');
   say('בואו נשוחח! אפשר לדבר בלחיצה על 🎤 או להקליד.');
   const c=el('div');
   view(navBar('שיחה עם Yuli',home),c);
@@ -1151,11 +1243,13 @@ const PST=[
  {n:'Talk About It',he:'מדברים על הסיפור',i:'💬',f:pTalk}
 ];
 function practiceMenu(){
+  topic('prac');
   say('תרגול בסגנון מבחן: אוכל, מטבח ומסעדה. בואו נתרגל!');
   view(navBar('תרגול בסגנון מבחן',home),
     el('div',{class:'grid'},PST.map((st,k)=>el('button',{class:'tile-btn',onclick:()=>openP(k)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${k+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['p'+k]||0))))));
 }
 function openP(k){
+  topic('prac');
   const st=PST[k],c=el('div');
   view(navBar(`${k+1}. ${st.he}`,practiceMenu),c);
   say(st.he);
@@ -1164,6 +1258,7 @@ function openP(k){
 
 /* ---------- Videos ---------- */
 function videos(){
+  topic('');
   say('כדאי לצפות יחד ואז לתרגל כאן!');
   const link=(href,ic,t,s)=>el('a',{class:'big-card',href,target:'_blank',rel:'noopener noreferrer'},el('span',{class:'ic'},ic),el('span',{},el('b',{},t),el('small',{},s)));
   view(navBar('סרטוני משרד החינוך',home),
