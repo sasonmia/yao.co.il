@@ -37,30 +37,17 @@ details p{direction:ltr;text-align:left;margin:6px 0 0}
 <div class="filters" id="filters"></div>
 <div id="out">טוען…</div>
 
+<script src="audio.js"></script>
 <script>
 const TYPES={words:['🔤 מילים','voc'],stories:['📖 סיפורים','story'],listening:['👂 הבנת הנשמע','listen'],grammar:['🧩 דקדוק','gram']};
 const DATA={};
 let grade=1,type='words';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// אנגלית בתוך משפט בעברית מוצגת משמאל לימין, כולל הנקודות שאחריה
+const bidi=s=>esc(s).replace(/[A-Za-z](?:(?:&#39;|[A-Za-z0-9' .,?!\/-])*(?:[A-Za-z0-9?!]|\.\.\.))?(?:\.\.\.)?/g,'<bdi dir="ltr">$&</bdi>');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-// קול מוקלט (Ivy, content/audio). אם אין קובץ לטקסט, משתמשים בקול של הדפדפן.
-let AUDIO={normal:{},slow:{}};
-const player=new Audio();
-const audioFor=(text,rate=.85)=>AUDIO[rate<.7?'slow':'normal'][text];
-function browserSpeak(text,rate){
-  if(!window.speechSynthesis)return;
-  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u);
-}
-function speak(text,rate=.85){
-  window.speechSynthesis?.cancel();
-  player.pause();
-  const file=audioFor(text,rate);
-  if(!file)return browserSpeak(text,rate);
-  player.src='/content/audio/'+file;
-  player.play().catch(e=>{if(e.name!=='AbortError')browserSpeak(text,rate)});
-}
 const speaker=(text,small)=>`<button class="speaker${small?' s':''}" data-say="${esc(text)}" aria-label="השמעה">🔊</button>`;
 const topBar=(i,n)=>`<div class="top"><div class="x">✕</div><div class="bar"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="count">${i}/${n}</span></div>`;
 const phone=(body,title,note,extra='')=>`<figure><div class="phone ${grade<=2?'':'big'}"><div class="body ${extra}">${body}</div></div><figcaption><b>${esc(title)}</b>${esc(note||'')}</figcaption></figure>`;
@@ -101,6 +88,7 @@ function grammarScreen(g,i,n){
 }
 
 function render(){
+  stopSound();
   const list=DATA[type].filter(x=>x.grade===grade), n=list.length;
   let h='';
   if(!n){
@@ -118,18 +106,21 @@ function render(){
 }
 
 document.addEventListener('click',ev=>{
+  const x=ev.target.closest('.x');if(x){stopSound();scrollTo({top:0,behavior:'smooth'});return}
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.grade){grade=+b.dataset.grade;render();return}
   if(b.dataset.type){type=b.dataset.type;render();return}
   if(b.dataset.say){speak(b.dataset.say,+(b.dataset.rate||.85));return}
+  if(b.classList.contains('btn')){nextScreen(b);return}
   if(b.dataset.ok!==undefined){
+    stopSound();
     const body=b.closest('.body'),ok=b.dataset.ok==='1',fb=body.querySelector('.fb');
     body.querySelectorAll('[data-ok]').forEach(o=>{o.classList.remove('ok','bad');o.querySelector('.mark')?.remove()});
     b.classList.add(ok?'ok':'bad');
     b.insertAdjacentHTML('beforeend',` <span class="mark">${ok?'✓':'✗'}</span>`);
     const gap=body.querySelector('.gap-box');if(gap)gap.textContent=ok?b.firstChild.textContent:' ';
     const hint=fb.dataset.hint||'';
-    fb.innerHTML=ok?'<div class="sheet"><b>✓ מעולה!</b></div>':`<div class="sheet no"><b>כמעט! נסו שוב</b>${hint?'💡 '+esc(hint):''}</div>`;
+    fb.innerHTML=ok?'<div class="sheet"><b>✓ מעולה!</b></div>':`<div class="sheet no"><b>כמעט! נסו שוב</b>${hint?'💡 '+bidi(hint):''}</div>`;
     fb.scrollIntoView({block:'nearest'});
   }
 });
@@ -142,7 +133,7 @@ document.addEventListener('click',ev=>{
       const r=await fetch(`/content/${name}.json`);if(!r.ok)throw new Error(name+' '+r.status);
       DATA[name]=(await r.json())[key];
     }
-    try{const r=await fetch('/content/audio/index.json');if(r.ok)AUDIO=await r.json()}catch(e){}
+    await audioReady;
     const m=location.hash.match(/^#(\w+)-([1-6])$/);if(m&&TYPES[m[1]]){type=m[1];grade=+m[2]}
     render();
   }catch(e){$('#out').textContent='שגיאה בטעינת התוכן: '+e.message+'. צריך להריץ דרך tools/preview_server.py'}

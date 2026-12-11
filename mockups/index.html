@@ -110,6 +110,10 @@ figcaption b{display:block;color:var(--ink);font-size:16px}
 .choice small{display:block;color:var(--muted);font-size:14px}
 .choice.on{border-color:var(--c);background:var(--s)}
 .stars{text-align:center;font-size:62px}
+.phone .x,.phone .topic,.phone .row,.phone .node,.bubble,mark[data-say]{cursor:pointer}
+.opt.picked{background:var(--listen-s);border-color:var(--listen)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.show{opacity:1}
 .swatches{display:flex;flex-wrap:wrap;gap:12px}
 .sw{background:var(--c);color:#fff;border-radius:16px;border-bottom:6px solid var(--e);padding:14px 18px;min-width:150px;font-weight:700}
 .sw small{display:block;font-weight:400}
@@ -227,7 +231,7 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
       <div class="phone"><div class="body">
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:30%"></i></div><span class="count">3/10</span></div>
         <div class="card"><div class="emo">🐶</div><div class="word en">d<span class="v">o</span>g</div><div>כלב</div></div>
-        <button class="speaker" aria-label="השמעה">🔊</button>
+        <button class="speaker" aria-label="השמעה" data-say="dog">🔊</button>
         <button class="btn story push">הבא ⬅️</button>
       </div></div>
       <figcaption><b>כרטיס מילה</b>התנועה (a e i o u) בצבע שונה. משימה אחת במסך.</figcaption>
@@ -235,7 +239,7 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
     <figure>
       <div class="phone"><div class="body">
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:50%"></i></div><span class="count">5/10</span></div>
-        <button class="speaker" aria-label="השמעה">🔊</button>
+        <button class="speaker" aria-label="השמעה" data-say="Where is the cat?">🔊</button>
         <p class="title">?Where is the cat</p>
         <div class="opts">
           <button class="opt">🐶</button><button class="opt">🐱</button>
@@ -250,7 +254,7 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:70%"></i></div><span class="count">7/10</span></div>
         <div class="card"><div class="emo">🍎</div><div class="word en"><span class="v">a</span>ppl<span class="v">e</span></div></div>
         <div class="owl"><i>🦉</i><div class="bubble">!Say it<br>תגידו בקול</div></div>
-        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <button class="speaker s" aria-label="השמעה" data-say="apple">🔊</button>
         <button class="btn mic push">🎤 לחצו ודברו</button>
       </div></div>
       <figcaption><b>אומרים בקול</b></figcaption>
@@ -313,7 +317,7 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:40%"></i></div><span class="count">4/10</span></div>
         <p class="title">משלימים את המשפט</p>
         <div class="card sentence en">She <span class="gap-box">&nbsp;</span> my sister.</div>
-        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <button class="speaker s" aria-label="השמעה" data-say="She is my sister.">🔊</button>
         <button class="opt txt en" data-a="0">am</button>
         <button class="opt txt en" data-a="1">is</button>
         <button class="opt txt en" data-a="0">are</button>
@@ -342,7 +346,7 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
         <button class="opt txt en bad">is <span class="mark">✗</span></button>
         <button class="opt txt en">are</button>
         <button class="opt txt en">am</button>
-        <div class="sheet no"><b>כמעט! נסו שוב</b><button class="btn gram">🔊 לשמוע רמז</button></div>
+        <div class="sheet no"><b>כמעט! נסו שוב</b><button class="btn gram" data-he="עם we משתמשים ב-are">🔊 לשמוע רמז</button></div>
       </div></div>
       <figcaption><b>טעות</b>אדום עדין, קו מקווקו וסימן ✗, בלי "נכשלת".</figcaption>
     </figure>
@@ -350,8 +354,8 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
       <div class="phone big"><div class="body">
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:20%"></i></div><span class="count">1/5</span></div>
         <p class="title">מקשיבים ועונים <i class="new">חדש</i></p>
-        <button class="speaker" aria-label="השמעה">🔊</button>
-        <button class="btn white">🐢 להשמיע לאט</button>
+        <button class="speaker" aria-label="השמעה" data-say="Dan is hungry. He wants pizza.">🔊</button>
+        <button class="btn white" data-say="Dan is hungry. He wants pizza." data-rate="0.6">🐢 להשמיע לאט</button>
         <div class="card sentence en">What does Dan want?</div>
         <button class="opt txt en">🍕 pizza</button>
         <button class="opt txt en">🥗 salad</button>
@@ -363,8 +367,8 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
       <div class="phone big"><div class="body">
         <div class="top"><div class="x">✕</div><div class="bar"><i style="width:60%"></i></div><span class="count">3/5</span></div>
         <p class="title">📖 At the Restaurant</p>
-        <div class="story-text en">Dan is <mark>hungry</mark>. He goes to a restaurant with his mom. He wants pizza and water.</div>
-        <button class="speaker s" aria-label="השמעה">🔊</button>
+        <div class="story-text en">Dan is <mark data-say="hungry">hungry</mark>. He goes to a restaurant with his mom. He wants pizza and water.</div>
+        <button class="speaker s" aria-label="השמעה" data-say="Dan is hungry. He goes to a restaurant with his mom. He wants pizza and water.">🔊</button>
         <div class="hint">👆 לוחצים על מילה כדי לשמוע אותה ולראות תרגום: <span class="en">hungry</span> = רעב</div>
         <button class="btn story push">לשאלות</button>
       </div></div>
@@ -403,7 +407,9 @@ footer{padding:30px 20px 50px;text-align:center;color:var(--muted);font-size:14p
     </figure>
   </div>
 </section>
-<footer>מוקאפ בלבד: הכפתורים לא מחוברים לאתר.</footer>
+<footer>מוקאפ בלבד: הכפתורים מדגימים את הזרימה ואינם מחוברים לאתר.</footer>
+<div id="toast" role="status"></div>
+<script src="audio.js"></script>
 <script>
 const fb=document.getElementById('fb'), opts=document.querySelectorAll('#demo .opt');
 opts.forEach(b=>b.onclick=()=>{
@@ -415,6 +421,31 @@ opts.forEach(b=>b.onclick=()=>{
 });
 const choices=document.querySelectorAll('.choice');
 choices.forEach(c=>c.onclick=()=>choices.forEach(o=>{o.classList.toggle('on',o===c);o.setAttribute('aria-pressed',o===c)}));
+
+// כל שאר הכפתורים: משמיעים, מסמנים תשובה, או עוברים למסך הבא.
+let toastTimer;
+function toast(text){const t=document.getElementById('toast');t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+const RIGHT=['🐱','are','🍕 pizza'];
+document.addEventListener('click',ev=>{
+  const say=ev.target.closest('[data-say]');
+  if(say){speak(say.dataset.say,+(say.dataset.rate||.85));return}
+  const he=ev.target.closest('[data-he],.bubble');
+  if(he){stopSound();const text=he.dataset.he||he.textContent.replace('🔊','').trim();toast('🔊 '+text);browserSpeak(text,.95,'he-IL');return}
+  const el=ev.target.closest('.phone button,.phone .x,.phone .topic,.phone .row,.phone .node');
+  if(!el||el.closest('.choice')||el.closest('#demo .opt'))return;
+  if(el.classList.contains('mic')){toast('🎤 במוקאפ אין הקלטה. באתר עצמו המיקרופון יפעל.');return}
+  if(el.classList.contains('node')&&el.classList.contains('lock')){toast('🔒 התחנה עוד נעולה');return}
+  if(el.classList.contains('opt')){
+    const body=el.closest('.body'),text=el.textContent.replace(/[✓✗]/g,'').trim();
+    body.querySelectorAll('.opt').forEach(o=>{o.classList.remove('ok','bad','picked');o.querySelector('.mark')?.remove()});
+    if(body.querySelector('.btn.white')?.textContent.includes('עוד לא יודע')){el.classList.add('picked');return}
+    const ok=RIGHT.includes(text);
+    el.classList.add(ok?'ok':'bad');el.insertAdjacentHTML('beforeend',` <span class="mark">${ok?'✓':'✗'}</span>`);
+    return;
+  }
+  if(el.closest('#end figure:last-child')){toast('כפתור לדוגמה – הפעולה תעבוד באתר עצמו');return}
+  nextScreen(el);
+});
 </script>
 </body>
 </html>

@@ -17,6 +17,19 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "content" / "audio"
 VOICE, ENGINE, REGION, PROFILE = "Ivy", "neural", "eu-central-1", "yuli"
 
+# תיקוני הגייה: טקסט -> SSML. כשמוסיפים תיקון, הקובץ של אותו טקסט נוצר מחדש.
+PRONOUNCE = {
+    # בלי זה "I read" נהגה בזמן עבר ("red") בכרטיס של המילה read (לקרוא)
+    "read. I read a book at night.": 'read. I <w role="amazon:VB">read</w> a book at night.',
+}
+
+# טקסטים לדוגמה שמופיעים בעמוד המוקאפ (mockups/index.html)
+MOCKUP = [
+    ("dog", False), ("apple", False), ("hungry", False), ("Where is the cat?", False), ("She is my sister.", False),
+    ("Dan is hungry. He wants pizza.", False), ("Dan is hungry. He wants pizza.", True),
+    ("Dan is hungry. He goes to a restaurant with his mom. He wants pizza and water.", False),
+]
+
 
 def load(name, key):
     return json.loads((ROOT / "content" / f"{name}.json").read_text(encoding="utf-8"))[key]
@@ -24,6 +37,7 @@ def load(name, key):
 
 def texts():
     """(טקסט, לאט?) לכל מה שאפשר להשמיע. הטקסט חייב להיות זהה למה שהדף מבקש להשמיע."""
+    yield from MOCKUP
     for w in load("words", "words"):
         yield w["word"], False
         yield f"{w['word']}. {w['sentence']}", False
@@ -39,11 +53,12 @@ def texts():
 
 
 def file_name(text, slow):
-    return hashlib.sha1(f"{VOICE}|{int(slow)}|{text}".encode("utf-8")).hexdigest()[:16] + ".mp3"
+    fix = f"|{PRONOUNCE[text]}" if text in PRONOUNCE else ""
+    return hashlib.sha1(f"{VOICE}|{int(slow)}|{text}{fix}".encode("utf-8")).hexdigest()[:16] + ".mp3"
 
 
 def synthesize(text, slow, path):
-    body = escape(text)
+    body = PRONOUNCE.get(text) or escape(text)
     if slow:
         body = f'<prosody rate="75%">{body}</prosody>'
     tmp = path.with_suffix(".part")
@@ -81,6 +96,11 @@ def main():
         if (OUT / name).exists():
             manifest["slow" if s else "normal"][t] = name
     (OUT / "index.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=0), encoding="utf-8", newline="\n")
+
+    used = set(manifest["normal"].values()) | set(manifest["slow"].values())
+    for old in OUT.glob("*.mp3"):
+        if old.name not in used and not failed:
+            old.unlink()
 
     size = sum(p.stat().st_size for p in OUT.glob("*.mp3")) / 1e6
     print(f"done: {len(manifest['normal']) + len(manifest['slow'])}/{len(items)} clips, {size:.1f} MB")
