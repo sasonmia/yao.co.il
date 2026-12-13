@@ -151,6 +151,39 @@ body[data-topic=listen]{--teal:#6A3FB5;--teal-d:#48277F;--soft:#EFE7FD}
 .big-card[data-t=listen]{--card:#6A3FB5;--card-soft:#EFE7FD}
 .tile-btn small{display:block;color:#4A5575;font-size:14px}
 .big-card.choice{min-height:112px}
+/* sub-menus: the same coloured cards as the home screen */
+.grid.cards{grid-template-columns:1fr;direction:rtl}
+.grid.cards .tile-btn{display:grid;grid-template-columns:56px 1fr auto;grid-template-rows:auto auto;column-gap:14px;align-content:center;align-items:center;text-align:right;padding:12px 16px;min-height:84px;border-radius:20px;background:var(--soft);border-color:var(--teal)}
+.grid.cards .tile-btn .ic{grid-column:1;grid-row:1/span 2;width:56px;height:56px;border-radius:14px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:28px}
+.grid.cards .tile-btn>div:not(.st),.grid.cards .tile-btn small{grid-column:2;text-align:right;unicode-bidi:plaintext}
+.grid.cards .tile-btn>div:not(.st){font-size:20px;font-weight:700}
+.grid.cards .tile-btn>div:not(.st):not(:has(~small)){grid-row:1/span 2}
+.grid.cards .tile-btn .st{grid-column:3;grid-row:1/span 2;direction:ltr}
+/* moving pictures on the cards (switched off by the "reduce motion" rule below) */
+.anim{display:inline-block;line-height:1;transform-origin:50% 60%}
+.grid.cards .tile-btn .ic{width:64px;height:64px;font-size:36px;background:#fff;border:3px solid var(--teal);overflow:hidden}
+.grid.cards .tile-btn{grid-template-columns:64px 1fr auto}
+.anim.spin{animation:a-spin 6s linear infinite;transform-origin:50% 50%}
+.anim.turn{animation:a-turn 2.4s ease-in-out infinite;transform-origin:50% 50%}
+.anim.hop{animation:a-hop 1.4s ease-in-out infinite}
+.anim.pop,.anim.beat{animation:a-pop 1.8s ease-in-out infinite}
+.anim.beat{animation-duration:1s}
+.anim.sway{animation:a-sway 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.anim.wiggle{animation:a-sway 1.2s ease-in-out infinite}
+.anim.wave{animation:a-sway .9s ease-in-out infinite;transform-origin:70% 90%}
+.anim.flip{animation:a-flip 2.8s ease-in-out infinite}
+.anim.fly{animation:a-fly 2.4s ease-in-out infinite}
+.anim.run{animation:a-run 2s ease-in-out infinite}
+.anim.drop{animation:a-drop 1.5s ease-in infinite}
+@keyframes a-spin{to{transform:rotate(360deg)}}
+@keyframes a-turn{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(60deg)}}
+@keyframes a-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+@keyframes a-pop{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes a-sway{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+@keyframes a-flip{0%,60%,100%{transform:rotateY(0)}80%{transform:rotateY(180deg)}}
+@keyframes a-fly{0%,100%{transform:translate(-4px,4px)}50%{transform:translate(5px,-6px)}}
+@keyframes a-run{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@keyframes a-drop{0%{transform:translateY(-8px)}70%{transform:translateY(5px)}100%{transform:translateY(-8px)}}
 /* grades 1-2: bigger targets */
 body.kid .btn{min-height:64px;font-size:21px;border-radius:20px}
 body.kid .exitrow .btn,body.kid .nav .btn{min-height:48px;font-size:17px}
@@ -269,8 +302,8 @@ async function serverRegister(name,email,password,errBox){
 }
 const sum=pref=>Object.entries(S.stars).filter(([k])=>k.startsWith(pref)).reduce((a,[,v])=>a+v,0);
 
-/* ---------- speech: tts + dictation ---------- */
-let tts=null,dict=null,activeL=null;
+/* ---------- speech: recorded voice + dictation ---------- */
+let dict=null,activeL=null;
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR)return;
@@ -302,45 +335,25 @@ function stopSpeech(){
   stopVoice();
   clearTimeout(talkTimer);const o=$('#owl');if(o)o.classList.remove('talking');
 }
-/* English is played from recorded files (content/audio). Hebrew, and anything without a file, uses the browser voice. */
+/* The only voice on the site is Ivy: recorded files in content/audio. No browser voice, so Hebrew is not read aloud
+   and a text without a recording stays silent (run tools/generate_audio.py after adding content). */
 let AUDIO={normal:{},slow:{}};
 const audioReady=fetch('content/audio/index.json').then(r=>r.ok?r.json():null).then(j=>{if(j)AUDIO=j}).catch(()=>{});
 const player=new Audio();
-function speak(text,rate=.85,lang='en',pitch){
-  owlTalk(text);
+function speak(text,rate=.85){
   stopVoice();
-  const slow=lang==='en'&&rate<.7&&AUDIO.slow[text];             // a recording made slowly, if there is one
-  const file=slow||(lang==='en'&&AUDIO.normal[text]);
-  if(!file)return browserSpeak(text,rate,lang,pitch);
+  const slow=rate<.7&&AUDIO.slow[text];             // a recording made slowly, if there is one
+  const file=slow||AUDIO.normal[text];
+  if(!file)return;
+  owlTalk(text);
   player.src='content/audio/'+file;
   player.defaultPlaybackRate=player.playbackRate=!slow&&rate<.7?.8:1;   // otherwise slow down the playback (loading a new file resets playbackRate)
-  player.play().catch(e=>{if(e.name!=='AbortError')browserSpeak(text,rate,lang,pitch)});
+  player.play().catch(()=>{});
 }
-function stopVoice(){
-  player.pause();
-  if(tts&&tts.stop)tts.stop();
-  if('speechSynthesis' in window)speechSynthesis.cancel();
-}
-function browserSpeak(text,rate,lang,pitch){
-  if(tts){tts.speak(text,{language:lang,rate}).catch(()=>{});return}
-  if('speechSynthesis' in window){try{
-    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
-    u.lang=lang==='he'?'he-IL':'en-US';u.rate=rate;if(pitch)u.pitch=pitch;
-    if(lang==='he'){                                   // Hebrew explanations: a small girl's voice (high pitch on a Hebrew voice)
-      const v=speechSynthesis.getVoices().find(x=>/^he/i.test(x.lang));if(v)u.voice=v;
-      u.pitch=1.7;u.rate=Math.min(1.05,rate+.1);
-    }
-    speechSynthesis.speak(u)}catch(e){}}
-}
-function say(he,en,spokenHe){
+function stopVoice(){player.pause()}
+function say(he,en){
   const b=$('#bubble');b.replaceChildren();
-  if(he){
-    const line=el('div',{html:he}),t=he.replace(/<[^>]+>/g,''),isHe=HEB.test(t);
-    if(isHe)line.append(' ',el('button',{class:'spk','aria-label':'שמעו בעברית',onclick:()=>speak(t,.95,'he')},'🔊'));
-    b.append(line);
-    // spoken only on activity screens that ask for it; Hebrew plays by itself only in grades 1-2
-    if(t&&spokenHe===true&&(!isHe||isKid()))speak(t,.95,isHe?'he':'en');
-  }
+  if(he)b.append(el('div',{html:he}));
   if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));}
 }
 function micButton(onFinal){
@@ -369,6 +382,7 @@ const syncExit=()=>{const r=$('#exitrow');if(!r)return;const on=!!S.name;
   else if(!on&&r.firstChild)r.replaceChildren()};
 new MutationObserver(syncExit).observe(main,{childList:true});
 function decorate(){
+  main.querySelectorAll('.grid:not(.cards)').forEach(g=>{if(g.querySelector('.tile-btn .st'))g.classList.add('cards')});
   main.querySelectorAll('.prog:not(.withbar)').forEach(p=>{
     const m=p.textContent.match(/^(\d+) \/ (\d+)$/);if(!m)return;
     p.classList.add('withbar');p.style.setProperty('--p',Math.round((m[1]-1)/m[2]*100)+'%');
@@ -613,6 +627,10 @@ const STATIONS=[
  {n:'. or ?',he:'סימני פיסוק ומילים במשפט',i:'❓',f:stPunct}
 ];
 
+// stations that need reading and writing start in grade 3
+const stations=()=>isKid()?STATIONS.slice(0,8):STATIONS;
+const swStations=()=>isKid()?SWST.slice(0,2):SWST;
+
 /* ---------- finish screen ---------- */
 function finishScreen(c,key,st,ctrl){
   award(key,st);
@@ -758,10 +776,14 @@ function home(){
   const name=S.name;
   say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null);
   const L=+S.level,wl=wordLimit(S.level);
-  const wp=Math.round(sum('w')/(wl*30)*100),gp=Math.round(sum('g')/(S.level==='3'?48:60)*100);
+  const starsOf=keys=>keys.reduce((a,k)=>a+(S.stars[k]||0),0),upTo=n=>Array.from({length:n},(_,i)=>i);
+  const wp=Math.round(starsOf(upTo(wl).flatMap(c=>upTo(stations().length).map(i=>`w${c}_${i}`)))/(wl*stations().length*3)*100);
+  const gLessons=upTo(G.length).filter(g=>!(S.level==='3'&&g===3));
+  const gp=Math.round(starsOf(gLessons.flatMap(g=>upTo(GST.length).map(i=>`g${g}_${i}`)))/(gLessons.length*GST.length*3)*100);
+  const lKeys=[...upTo(5).flatMap(g=>upTo(6).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
   const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
-  const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(sum('l')/108*100));
-  const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · 10 תחנות תרגול`,wp);
+  const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
+  const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · ${stations().length} תחנות תרגול`,wp);
   const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
   [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
@@ -950,14 +972,14 @@ const SWST=[
 function lettersWords(){
   topic('abc');
   say('עכשיו קוראים מילים קצרות!','Let\'s read short words!');
-  view(navBar('מילים קצרות',lettersMenu),el('div',{class:'grid'},SWST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openSWStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l6_'+si]||0))))));
+  view(navBar('מילים קצרות',lettersMenu),el('div',{class:'grid'},swStations().map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openSWStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l6_'+si]||0))))));
 }
 function openSWStation(si){
   topic('abc');
   const st=SWST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersWords),c);
-  say(st.he,null,true);
-  st.f(c,{...mkFin(c,'l6_'+si,{again:()=>openSWStation(si),menu:lettersWords,next:si<SWST.length-1?()=>openSWStation(si+1):null})});
+  say(st.he);
+  st.f(c,{...mkFin(c,'l6_'+si,{again:()=>openSWStation(si),menu:lettersWords,next:si<swStations().length-1?()=>openSWStation(si+1):null})});
 }
 function lettersMenu(){
   topic('abc');
@@ -966,7 +988,7 @@ function lettersMenu(){
     el('div',{class:'grid',dir:'ltr'},LGROUPS.map((g,gi)=>{
       const s=LST.map((_,k)=>S.stars[`l${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
       return el('button',{class:'tile-btn',onclick:()=>lettersGroup(gi)},el('span',{class:'ic'},['🍎','🐟','🌙','🍕','☂️'][gi]),el('div',{class:'en',style:'font-weight:600'},lgTitle(g)),el('div',{class:'st'},s===LST.length*3?'🏆':`${s}/${LST.length*3} ⭐`));
-    }),el('button',{class:'tile-btn',onclick:lettersAll},el('span',{class:'ic'},'🔤'),el('div',{class:'en',style:'font-weight:600'},'A–Z'),el('small',{},'כל ה-ABC ביחד'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l5_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐')),el('button',{class:'tile-btn',onclick:lettersWords},el('span',{class:'ic'},'🐱'),el('div',{class:'en',style:'font-weight:600'},'cat · dog · sun'),el('small',{},'מילים קצרות'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l6_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐'))));
+    }),el('button',{class:'tile-btn',onclick:lettersAll},el('span',{class:'ic'},'🔤'),el('div',{class:'en',style:'font-weight:600'},'A–Z'),el('small',{},'כל ה-ABC ביחד'),el('div',{class:'st'},[0,1,2].map(k=>S.stars['l5_'+k]||0).reduce((a,b)=>a+b,0)+'/9 ⭐')),el('button',{class:'tile-btn',onclick:lettersWords},el('span',{class:'ic'},'🐱'),el('div',{class:'en',style:'font-weight:600'},'cat · dog · sun'),el('small',{},'מילים קצרות'),el('div',{class:'st'},swStations().reduce((a,_,k)=>a+(S.stars['l6_'+k]||0),0)+'/'+swStations().length*3+' ⭐'))));
 }
 function lettersAll(){
   topic('abc');
@@ -977,7 +999,7 @@ function openAllStation(si){
   topic('abc');
   const st=ALLST[si],c=el('div');
   view(navBar(`${si+1}. ${st.he}`,lettersAll),c);
-  say(st.he,null,true);
+  say(st.he);
   st.f(c,{letters:LET,...mkFin(c,'l5_'+si,{again:()=>openAllStation(si),menu:lettersAll,next:si<ALLST.length-1?()=>openAllStation(si+1):null})});
 }
 function stAllHear(c,x){
@@ -1021,18 +1043,18 @@ function openLetStation(gi,si){
   const st=LST[si],g=LGROUPS[gi];
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>lettersGroup(gi)),c);
-  say(st.he,null,true);
+  say(st.he);
   st.f(c,{letters:LET.slice(g[0],g[1]),...mkFin(c,`l${gi}_${si}`,{again:()=>openLetStation(gi,si),menu:()=>lettersGroup(gi),next:si<LST.length-1?()=>openLetStation(gi,si+1):null})});
 }
 
 /* ---------- Words ---------- */
 function wordsMenu(){
   topic('voc');
-  say('בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-10 תחנות!','Pick a word group.');
+  say(`בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-${stations().length} תחנות!`,'Pick a word group.');
   view(navBar('200 מילים',home),
     el('div',{class:'grid'},CH.slice(0,wordLimit(S.level)).map((ch,ci)=>{
-      const s=Array.from({length:10},(_,si)=>S.stars[`w${ci}_${si}`]||0).reduce((a,b)=>a+b,0);
-      return el('button',{class:'tile-btn',onclick:()=>chunkMenu(ci)},el('span',{class:'ic'},ch.i),el('div',{},`${ci+1}. ${ch.t}`),el('div',{class:'st'},s===30?'🏆':`${s}/30 ⭐`));
+      const max=stations().length*3,s=stations().reduce((a,_,si)=>a+(S.stars[`w${ci}_${si}`]||0),0);
+      return el('button',{class:'tile-btn',onclick:()=>chunkMenu(ci)},el('span',{class:'ic'},icon([ch.i,['hop','sway','pop','wiggle'][ci%4]])),el('div',{},`${ci+1}. ${ch.t}`),el('div',{class:'st'},s===max?'🏆':`${s}/${max} ⭐`));
     })));
 }
 function chunkMenu(ci){
@@ -1040,7 +1062,7 @@ function chunkMenu(ci){
   const ch=CH[ci];
   say(`מקבץ ${ci+1}: ${ch.t}. התחילו מתחנה 1!`,'Let\'s go!');
   view(navBar(`${ci+1}. ${ch.t}`,wordsMenu),
-    el('div',{class:'grid'},STATIONS.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0))))));
+    el('div',{class:'grid'},stations().map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0))))));
 }
 function openStation(ci,si){
   topic('voc');
@@ -1048,7 +1070,7 @@ function openStation(ci,si){
   const c=el('div');
   view(navBar(`${si+1}. ${st.he}`,()=>chunkMenu(ci)),c);
   say(st.he);
-  st.f(c,{ci,words:ch.w,sents:SENT[ci],...mkFin(c,`w${ci}_${si}`,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<STATIONS.length-1?()=>openStation(ci,si+1):null})});
+  st.f(c,{ci,words:ch.w,sents:SENT[ci],...mkFin(c,`w${ci}_${si}`,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<stations().length-1?()=>openStation(ci,si+1):null})});
 }
 
 /* ---------- Assembly & talk (shared by grammar) ---------- */
@@ -1137,13 +1159,13 @@ const G=[
  asm:[['I like apples and bananas.','אני אוהב תפוחים ובננות'],['I am small but fast.','אני קטן אבל מהיר'],['Do you want milk or water?','אתה רוצה חלב או מים?'],['It is sunny but cold.','שמשי אבל קר']],
  talk:[{bot:'Do you like cats or dogs?',ok:/\b(cats?|dogs?)\b/i,model:'I like cats.',reply:'Nice!'},{bot:'Tell me two animals. Use AND.',ok:/\band\b/i,model:'I like cats and dogs.',reply:'Great sentence!'},{bot:'Are you tired or happy?',ok:/\b(tired|happy)\b/i,model:'I am happy.',reply:'I am happy too!'}]}
 ];
-const GST=[{he:'לומדים',i:'📘'},{he:'משלימים מילה',i:'🧠'},{he:'הרכבת משפטים',i:'🧩'},{he:'מדברים עם Yuli',i:'💬'}];
+const GST=[{he:'לומדים',i:'📘'},{he:'משלימים מילה',i:'🧠'},{he:'הרכבת משפטים',i:'🧩'}];
 function grammarMenu(){
   topic('gram');
-  say('בואו נלמד דקדוק דרך משפטים ושיחה!','Let\'s learn grammar!');
+  say('בואו נלמד דקדוק דרך משפטים!','Let\'s learn grammar!');
   view(navBar('דקדוק A1',home),el('div',{class:'hero'},G.map((g,gi)=>S.level==='3'&&gi===3?null:(g=>{
-    const s=[0,1,2,3].map(k=>S.stars[`g${gi}_${k}`]||0).reduce((a,b)=>a+b,0);
-    return el('button',{class:'big-card',onclick:()=>lessonMenu(gi)},el('span',{class:'ic'},g.i),el('span',{style:'flex:1'},el('b',{},g.t),el('small',{},`${s}/12 ⭐`)));
+    const s=GST.reduce((a,_,k)=>a+(S.stars[`g${gi}_${k}`]||0),0);
+    return el('button',{class:'big-card',onclick:()=>lessonMenu(gi)},el('span',{class:'ic'},g.i),el('span',{style:'flex:1'},el('b',{},g.t),el('small',{},`${s}/${GST.length*3} ⭐`)));
   })(g)).filter(Boolean)));
 }
 function lessonMenu(gi){
@@ -1157,19 +1179,15 @@ function openG(gi,k){
   const g=G[gi];const c=el('div');
   view(navBar(`${g.t} · ${GST[k].he}`,()=>lessonMenu(gi)),c);
   say(GST[k].he);
-  const gk=`g${gi}_${k}`,gctrl={again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<3?()=>openG(gi,k+1):null};
+  const gk=`g${gi}_${k}`,gctrl={again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<GST.length-1?()=>openG(gi,k+1):null};
   const fin=n=>finishScreen(c,gk,n,gctrl);
   if(k===0){
-    const intro=g.intro.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim(),readIntro=()=>speak(intro,.95,'he');
-    if(isKid())readIntro();   // Hebrew plays by itself only in grades 1-2, otherwise on tap
-    c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),el('button',{class:'btn sun',onclick:readIntro},'🔊 שמעו את ההסבר'),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
+    c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
       el('div',{class:'row'},doneBar(gk,gctrl)));
   }else if(k===1){
     runQuiz(c,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
-  }else if(k===2){
-    runAssembly(c,g.asm.map(([s,h])=>({s,he:h})),fin);
   }else{
-    runTalk(c,g.talk,(gd,t)=>fin(starsFrom(gd,t)));
+    runAssembly(c,g.asm.map(([s,h])=>({s,he:h})),fin);
   }
 }
 
@@ -1302,18 +1320,32 @@ const TOPIC_HE={'Colors':'צבעים','Numbers':'מספרים','Animals':'חיו
  'Connectors & Logic':'מילות קישור','Technology & Media':'טכנולוגיה ותקשורת','Travel & Geography':'טיולים וגאוגרפיה','Health & Lifestyle':'בריאות ואורח חיים','School & Learning':'בית ספר ולמידה','Irregular Verbs (Past)':'פעלים חריגים בעבר','Society & Community':'חברה וקהילה','Environment & Earth':'סביבה','Adjectives & Descriptions':'תארים ותיאורים','Verbs & Actions':'פעלים ופעולות',
  'present_simple_vs_progressive':'הווה פשוט מול הווה ממושך','past_simple':'עבר פשוט','future_tense':'עתיד','modals_and_comparatives':'should / must והשוואות'};
 const heTopic=t=>TOPIC_HE[t]||t;
+// a picture that describes each topic and story, with its own small movement: [emoji, animation]
+const TOPIC_ICON={
+ 'Colors':['🎨','wiggle'],'Numbers':['🔢','pop'],'Animals':['🐶','hop'],'Family':['👨‍👩‍👧','hop'],'Food':['🍎','pop'],'Body':['🖐️','wave'],'School':['🎒','wiggle'],'Nature':['🌳','sway'],'Actions':['🏃','run'],'Adjectives':['🐘','pop'],
+ 'Home & Furniture':['🏠','pop'],'City & Places':['🏙️','pop'],'Clothes & Accessories':['👕','sway'],'Weather & Seasons':['☀️','spin'],'Jobs & People':['👩‍🚒','hop'],'Time & Calendar':['📅','flip'],'Action Verbs':['🤸','spin'],'Adjectives & Feelings':['😀','pop'],'Prepositions & Directions':['🧭','turn'],'Nature & Science':['🔬','wiggle'],
+ 'Connectors & Logic':['🔗','sway'],'Technology & Media':['💻','pop'],'Travel & Geography':['✈️','fly'],'Health & Lifestyle':['❤️','beat'],'School & Learning':['🎓','hop'],'Irregular Verbs (Past)':['⏳','turn'],'Society & Community':['🤝','wiggle'],'Environment & Earth':['🌍','spin'],'Adjectives & Descriptions':['✨','beat'],'Verbs & Actions':['⚡','beat'],
+ 'present_simple_vs_progressive':['⏰','wiggle'],'past_simple':['🦕','sway'],'future_tense':['🚀','fly'],'modals_and_comparatives':['⚖️','sway']};
+const STORY_ICON={
+ story_g1_01:['⚽','hop'],story_g1_02:['🐱','sway'],story_g1_03:['🐮','hop'],story_g1_04:['🐸','hop'],story_g1_05:['🎒','wiggle'],
+ story_g2_01:['🌧️','drop'],story_g2_02:['✏️','wiggle'],story_g2_03:['🎂','pop'],story_g2_04:['🏖️','sway'],story_g2_05:['🌙','sway'],
+ story_g3_01:['📚','pop'],story_g3_02:['🥞','hop'],story_g3_03:['🌳','sway'],story_g3_04:['🧣','sway'],story_g3_05:['🐿️','run'],
+ story_g4_01:['🪐','spin'],story_g4_02:['🐢','run'],story_g4_03:['🦕','sway'],story_g4_04:['🚒','run'],story_g4_05:['🐪','run'],
+ story_g5_01:['🐝','fly'],story_g5_02:['🛹','run'],story_g5_03:['🎡','spin'],story_g5_04:['♻️','spin'],story_g5_05:['👆','pop'],
+ story_g6_01:['😴','beat'],story_g6_02:['📦','wiggle'],story_g6_03:['🤖','wave'],story_g6_04:['👔','sway'],story_g6_05:['❄️','spin']};
+const icon=([emoji,anim]=['⭐','pop'])=>el('span',{class:'anim '+anim,'aria-hidden':'true'},emoji);
 const ofGrade=kind=>NEW?NEW[kind].filter(x=>x.grade===+S.level):[];
 const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
 // the units of each section for the current grade
 function units(kind){
   const list=ofGrade(kind);
-  if(kind==='stories')return list.map(s=>({title:s.title,sub:'קריאה ו-'+s.questions.length+' שאלות',story:s}));
-  if(kind==='listening')return chunks(list,5).map((items,i)=>({title:'מקשיבים '+(i+1),sub:items.length+' קטעים',items}));
+  if(kind==='stories')return list.map(s=>({pic:STORY_ICON[s.id],title:s.title,sub:'קריאה ו-'+s.questions.length+' שאלות',story:s}));
+  if(kind==='listening')return chunks(list,5).map((items,i)=>({pic:['👂','wiggle'],title:'מקשיבים '+(i+1),sub:items.length+' קטעים',items}));
   const topics=[...new Set(list.map(x=>x.topic))];
-  return topics.map(t=>({title:heTopic(t),sub:list.filter(x=>x.topic===t).length+(kind==='words'?' מילים':' תרגילים'),items:list.filter(x=>x.topic===t)}));
+  return topics.map(t=>({pic:TOPIC_ICON[t],title:heTopic(t),sub:list.filter(x=>x.topic===t).length+(kind==='words'?' מילים':' תרגילים'),items:list.filter(x=>x.topic===t)}));
 }
 const SECTIONS={
-  words:{key:'v',t:'voc',ic:'🗂️',name:'מילים לפי נושאים',desc:'מילה, משפט לדוגמה וחידון',intro:'בחרו נושא.'},
+  words:{key:'v',t:'voc',ic:'🌈',name:'מילים לפי נושאים',desc:'מילה, משפט לדוגמה וחידון',intro:'בחרו נושא.'},
   stories:{key:'s',t:'prac',ic:'📖',name:'סיפורים',desc:'קוראים, מקשיבים ועונים על שאלות',intro:'בחרו סיפור.'},
   listening:{key:'h',t:'listen',ic:'👂',name:'הבנת הנשמע',desc:'מקשיבים לקטע ועונים',intro:'מקשיבים טוב, ואז עונים.'},
   grammar:{key:'x',t:'gram',ic:'✏️',name:'משלימים משפטים',desc:'זמנים, מילות עזר והשוואות, עם רמזים',intro:'בחרו נושא בדקדוק.'}
@@ -1323,7 +1355,7 @@ function sectionMenu(kind){
   const sec=SECTIONS[kind];
   topic(sec.t);
   view(navBar(sec.name,home),el('div',{class:'grid'},units(kind).map((u,i)=>el('button',{class:'tile-btn',type:'button',onclick:()=>openUnit(kind,i)},
-    el('span',{class:'ic'},sec.ic),el('div',{style:'font-weight:600',dir:'auto'},u.title),el('small',{},u.sub),el('div',{class:'st'},starsStr(S.stars[unitKey(kind,i)]||0))))));
+    el('span',{class:'ic'},icon(u.pic)),el('div',{style:'font-weight:600',dir:'auto'},u.title),el('small',{},u.sub),el('div',{class:'st'},starsStr(S.stars[unitKey(kind,i)]||0))))));
   say(sec.intro);
 }
 function openUnit(kind,i){
@@ -1397,7 +1429,7 @@ function bidiHint(text){
   return d;
 }
 function newCards(bigCard){
-  return ['words','stories','listening','grammar'].map(kind=>{
+  return (isKid()?['words','grammar']:['words','stories','listening','grammar']).map(kind=>{
     const sec=SECTIONS[kind],n=units(kind).length;if(!n)return null;
     const pct=Math.round(sum(`${sec.key}${S.level}_`)/(n*3)*100);
     const card=bigCard(()=>sectionMenu(kind),sec.ic,sec.name,sec.desc,pct);card.dataset.t=sec.t;return card;
