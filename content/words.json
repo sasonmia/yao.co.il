@@ -71,7 +71,7 @@
   {"id": "w037", "grade": 2, "topic": "Family", "word": "brother", "hebrew": "אח", "phonics": "broth-er", "distractors": ["mother", "father", "sister"], "sentence": "I play with my brother.", "emoji": "👦"},
   {"id": "w038", "grade": 2, "topic": "Family", "word": "grandma", "hebrew": "סבתא", "phonics": "grand-ma", "distractors": ["grandpa", "mom", "garden"], "sentence": "Grandma bakes a cake.", "emoji": "👵"},
   {"id": "w039", "grade": 2, "topic": "Family", "word": "grandpa", "hebrew": "סבא", "phonics": "grand-pa", "distractors": ["grandma", "dad", "panda"], "sentence": "Grandpa tells a story.", "emoji": "👴"},
-  {"id": "w040", "grade": 2, "topic": "Family", "word": "friend", "hebrew": "חבר", "phonics": "sight_word", "distractors": ["frog", "find", "fresh"], "sentence": "You are my best friend.", "emoji": "🧑‍🤝‍🧑"},
+  {"id": "w040", "grade": 2, "topic": "School", "word": "friend", "hebrew": "חבר", "phonics": "sight_word", "distractors": ["frog", "find", "fresh"], "sentence": "You are my best friend.", "emoji": "🧑‍🤝‍🧑"},
   {"id": "w047", "grade": 2, "topic": "Food", "word": "bread", "hebrew": "לחם", "phonics": "br-ea-d", "distractors": ["red", "head", "bed"], "sentence": "I like fresh bread.", "emoji": "🍞"},
   {"id": "w048", "grade": 2, "topic": "Food", "word": "cheese", "hebrew": "גבינה", "phonics": "ch-ee-se", "distractors": ["trees", "please", "chicken"], "sentence": "The mouse likes cheese.", "emoji": "🧀"},
   {"id": "w049", "grade": 2, "topic": "Food", "word": "juice", "hebrew": "מיץ", "phonics": "j-ui-ce", "distractors": ["ice", "rice", "milk"], "sentence": "I drink orange juice.", "emoji": "🧃"},
