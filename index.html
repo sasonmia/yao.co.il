@@ -395,7 +395,8 @@ function decorate(){
 }
 new MutationObserver(decorate).observe(main,{childList:true,subtree:true});
 function view(...nodes){stopSpeech();document.body.classList.toggle('kid',isKid());main.replaceChildren(...nodes.filter(Boolean));window.scrollTo(0,0)}
-function navBar(title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost',onclick:back},'→ חזרה'):el('span'),el('span',{class:'crumb'},title),extra||el('span'))}
+// No title in the bar: the owl's bubble names each screen.
+function navBar(_title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost',onclick:back},'→ חזרה'):el('span'),el('span'),extra||el('span'))}
 
 /* ---------- DATA: 200 words, 20 chunks x 10 ---------- */
 const CH=[
