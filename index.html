@@ -1156,7 +1156,7 @@ function lessonMenu(gi){
   say(g.t);
   view(navBar(g.t,grammarMenu),el('div',{class:'grid'},GST.map((st,k)=>el('button',{class:'tile-btn',onclick:()=>openG(gi,k)},el('span',{class:'ic'},st.i),el('div',{},`${k+1}. ${st.he}`),el('div',{class:'st'},starsStr(S.stars[`g${gi}_${k}`]||0))))));
 }
-function openG(gi,k){
+function openG(gi,k,skipListening){
   topic('gram');
   const g=G[gi];const c=el('div');
   view(navBar(`${g.t} · ${GST[k].he}`,()=>lessonMenu(gi)),c);
@@ -1165,8 +1165,9 @@ function openG(gi,k){
   const fin=n=>finishScreen(c,gk,n,gctrl);
   const lessonCard=()=>el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊'))));
   if(k===0){
-    c.replaceChildren(lessonCard(),
-      el('div',{class:'row'},doneBar(gk,gctrl)));
+    // same button as in exercises 2 and 3; it goes straight to the first exercise, since the listening was just done
+    const go=()=>el('button',{class:'btn',type:'button',onclick:()=>{award(gk,3);openG(gi,1,true)}},'מתחילים לתרגל ←');
+    c.replaceChildren(el('div',{class:'row',style:'margin:0 0 12px'},go()),lessonCard(),el('div',{class:'row'},go()));
   }else{
     // exercises 2 and 3 open on the listening screen; the exercise keeps its place while you go back to listen
     const work=el('div'),listen=el('div'),below=el('div',{class:'row'});
@@ -1183,7 +1184,7 @@ function openG(gi,k){
       window.scrollTo(0,0);
     };
     c.replaceChildren(el('div',{class:'row',style:'margin:0 0 12px'},toggle),listen,work,below);
-    show(true);
+    show(!skipListening);
     if(k===1)runQuiz(work,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
     else runAssembly(work,g.asm.map(([s,h])=>({s,he:h})),fin);
   }
