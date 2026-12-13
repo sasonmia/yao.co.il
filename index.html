@@ -628,7 +628,7 @@ const STATIONS=[
 ];
 
 // stations that need reading and writing start in grade 3
-const stations=()=>isKid()?STATIONS.slice(0,8):STATIONS;
+const stationIds=()=>STATIONS.map((_,i)=>i).filter(i=>STATIONS[i].n!=='Say It!'&&!(isKid()&&STATIONS[i].n==='. or ?'));
 const swStations=()=>isKid()?SWST.slice(0,2):SWST;
 
 /* ---------- finish screen ---------- */
@@ -777,13 +777,13 @@ function home(){
   say(name?`הי ${name}! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.`:'הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית. איך קוראים לך?',null);
   const L=+S.level,wl=wordLimit(S.level);
   const starsOf=keys=>keys.reduce((a,k)=>a+(S.stars[k]||0),0),upTo=n=>Array.from({length:n},(_,i)=>i);
-  const wp=Math.round(starsOf(upTo(wl).flatMap(c=>upTo(stations().length).map(i=>`w${c}_${i}`)))/(wl*stations().length*3)*100);
+  const wp=Math.round(starsOf(upTo(wl).flatMap(c=>stationIds().map(i=>`w${c}_${i}`)))/(wl*stationIds().length*3)*100);
   const gLessons=upTo(G.length).filter(g=>!(S.level==='3'&&g===3));
   const gp=Math.round(starsOf(gLessons.flatMap(g=>upTo(GST.length).map(i=>`g${g}_${i}`)))/(gLessons.length*GST.length*3)*100);
-  const lKeys=[...upTo(5).flatMap(g=>upTo(6).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
+  const lKeys=[...upTo(5).flatMap(g=>upTo(LST.length).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
   const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
   const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
-  const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · ${stations().length} תחנות תרגול`,wp);
+  const cWords=bigCard(wordsMenu,'🔤',L===1?'50 המילים הראשונות':L===2?'100 המילים הראשונות':'200 המילים הראשונות',`Pre-A1 · ${wl} מקבצים × 10 מילים · ${stationIds().length} תחנות תרגול`,wp);
   const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
   [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
@@ -795,7 +795,7 @@ function home(){
     nameForm,
     el('div',{class:'nav'},(S.guest?el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:()=>{window.__authMode='register';logout()}},'📝 הרשמה'):el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש')),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
     el('div',{class:'hero'},cards),
-    el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך. דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.'));
+    el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך.'+(L>=4?' דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.':'')));
 }
 
 /* ---------- Letters (grades 1-2): hear the letters, then how to say them ---------- */
@@ -890,31 +890,12 @@ function stLetFirst(c,x){
   const qs=shuffle(x.letters).map(l=>mkq(P(`<span class="emo">${visH(l[4])}</span><div style="font-size:20px">${l[7]?'באיזו אות מסתיימת המילה?':'באיזו אות מתחילה המילה?'}</div><div class="he">${l[5]}</div>`,l[3]),[l,...lOthers(l,2)].map(o=>o[0]),0,{cls:'three',listen:l[3],say:l[3]}));
   runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
 }
-function stLetSpeak(c,x){
-  const ls=shuffle(x.letters);let i=0,good=0;
-  const next=ok=>{if(ok)good++;i++;i<ls.length?show():x.finish(starsFrom(good,ls.length))};
-  const show=()=>{
-    const l=ls[i];let done=false;
-    const fb=el('div',{class:'fb'});
-    const adv=ok=>{if(done)return;done=true;setTimeout(()=>next(ok),1100)};
-    const mic=micButton(t=>{if(heard(l[3],t)||heard(l[1],t)){fb.textContent='🎉 מעולה! שמעתי: '+t;speak(l[3]);adv(true)}else fb.textContent='🙂 שמעתי: "'+t+'". נסו שוב, קודם שומעים ואז אומרים'});
-    c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ls.length}`),
-      el('div',{class:'card'},el('div',{class:'en word',dir:'ltr',style:'font-size:72px'},lgBig(l)),el('div',{class:'emo'},vis(l[4])),el('div',{class:'he'},'אמרו בקול את שם האות או את המילה'),
-        el('div',{class:'en',dir:'ltr',style:'font-size:28px',html:lWordHtml(l)})),
-      el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn sun',onclick:()=>speak(`${l[1]}. ${l[3]}`,.6)},'🔊 שמעו'),mic),
-      fb,
-      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>{fb.textContent='👍 יפה!';speak(l[3]);adv(true)}},'אמרתי בקול ✅'),el('button',{class:'btn ghost',onclick:()=>{done=true;next(false)}},'דלגו')));
-    speak(`${l[1]}. ${l[3]}`,.6);
-  };
-  show();
-}
 const LST=[
  {n:'Meet the letters',he:'מכירים ושומעים את האותיות',i:'👂',f:stLetMeet},
  {n:'How to say it',he:'איך אומרים כל אות',i:'🗣️',f:stLetSay},
  {n:'Which letter?',he:'שומעים ובוחרים אות',i:'🔊',f:stLetPick},
  {n:'Big and small',he:'אות גדולה ואות קטנה',i:'🔠',f:stLetCase},
- {n:'First letter',he:'באיזו אות מתחילה המילה?',i:'🖼️',f:stLetFirst},
- {n:'Say it!',he:'אומרים בקול',i:'🎤',f:stLetSpeak}
+ {n:'First letter',he:'באיזו אות מתחילה המילה?',i:'🖼️',f:stLetFirst}
 ];
 
 /* ---------- Short words (grades 1-2) ---------- */
@@ -1050,10 +1031,10 @@ function openLetStation(gi,si){
 /* ---------- Words ---------- */
 function wordsMenu(){
   topic('voc');
-  say(`בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-${stations().length} תחנות!`,'Pick a word group.');
+  say(`בחרו מקבץ מילים. בכל מקבץ 10 מילים ו-${stationIds().length} תחנות!`,'Pick a word group.');
   view(navBar('200 מילים',home),
     el('div',{class:'grid'},CH.slice(0,wordLimit(S.level)).map((ch,ci)=>{
-      const max=stations().length*3,s=stations().reduce((a,_,si)=>a+(S.stars[`w${ci}_${si}`]||0),0);
+      const max=stationIds().length*3,s=stationIds().reduce((a,si)=>a+(S.stars[`w${ci}_${si}`]||0),0);
       return el('button',{class:'tile-btn',onclick:()=>chunkMenu(ci)},el('span',{class:'ic'},icon([ch.i,['hop','sway','pop','wiggle'][ci%4]])),el('div',{},`${ci+1}. ${ch.t}`),el('div',{class:'st'},s===max?'🏆':`${s}/${max} ⭐`));
     })));
 }
@@ -1062,15 +1043,16 @@ function chunkMenu(ci){
   const ch=CH[ci];
   say(`מקבץ ${ci+1}: ${ch.t}. התחילו מתחנה 1!`,'Let\'s go!');
   view(navBar(`${ci+1}. ${ch.t}`,wordsMenu),
-    el('div',{class:'grid'},stations().map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0))))));
+    el('div',{class:'grid'},stationIds().map((si,n)=>{const st=STATIONS[si];return el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${n+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0)))})));
 }
 function openStation(ci,si){
   topic('voc');
   const st=STATIONS[si],ch=CH[ci];
   const c=el('div');
-  view(navBar(`${si+1}. ${st.he}`,()=>chunkMenu(ci)),c);
+  const ids=stationIds(),pos=ids.indexOf(si);
+  view(navBar(`${pos+1}. ${st.he}`,()=>chunkMenu(ci)),c);
   say(st.he);
-  st.f(c,{ci,words:ch.w,sents:SENT[ci],...mkFin(c,`w${ci}_${si}`,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:si<stations().length-1?()=>openStation(ci,si+1):null})});
+  st.f(c,{ci,words:ch.w,sents:SENT[ci],...mkFin(c,`w${ci}_${si}`,{again:()=>openStation(ci,si),menu:()=>chunkMenu(ci),next:pos<ids.length-1?()=>openStation(ci,ids[pos+1]):null})});
 }
 
 /* ---------- Assembly & talk (shared by grammar) ---------- */
