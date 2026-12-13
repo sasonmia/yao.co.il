@@ -1163,13 +1163,29 @@ function openG(gi,k){
   say(GST[k].he);
   const gk=`g${gi}_${k}`,gctrl={again:()=>openG(gi,k),menu:()=>lessonMenu(gi),next:k<GST.length-1?()=>openG(gi,k+1):null};
   const fin=n=>finishScreen(c,gk,n,gctrl);
+  const lessonCard=()=>el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊'))));
   if(k===0){
-    c.replaceChildren(el('div',{class:'lesson'},el('div',{html:g.intro}),g.ex.map(([e,h])=>el('div',{class:'ex'},el('span',{},el('span',{class:'en',dir:'ltr'},e),el('br'),el('span',{class:'h'},h)),el('button',{class:'spk',onclick:()=>speak(e)},'🔊')))),
+    c.replaceChildren(lessonCard(),
       el('div',{class:'row'},doneBar(gk,gctrl)));
-  }else if(k===1){
-    runQuiz(c,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
   }else{
-    runAssembly(c,g.asm.map(([s,h])=>({s,he:h})),fin);
+    // exercises 2 and 3 open on the listening screen; the exercise keeps its place while you go back to listen
+    const work=el('div'),listen=el('div'),below=el('div',{class:'row'});
+    let started=false;
+    const toggle=el('button',{type:'button',onclick:()=>show(!listen.firstChild)});
+    const show=listening=>{
+      stopSpeech();
+      if(listening)listen.replaceChildren(lessonCard());else{listen.replaceChildren();started=true}
+      work.style.display=listening?'none':'';
+      toggle.className=listening?'btn':'btn ghost';
+      const toExercise=started?'חזרה לתרגיל ←':'מתחילים לתרגל ←';
+      toggle.textContent=listening?toExercise:'🔊 חזרה למסך השמיעה';
+      below.replaceChildren(...(listening?[el('button',{class:'btn',type:'button',onclick:()=>show(false)},toExercise)]:[]));
+      window.scrollTo(0,0);
+    };
+    c.replaceChildren(el('div',{class:'row',style:'margin:0 0 12px'},toggle),listen,work,below);
+    show(true);
+    if(k===1)runQuiz(work,g.gap.map(([s,o,a])=>mkq(P(`<span class="en" dir="ltr" style="font-size:30px">${s.replace('___','<span class="gap">&nbsp;&nbsp;</span>')}</span>`,s.replace('___',o[a])),o,a,{cls:'three',say:s.replace('___',o[a])})),(gd,t)=>fin(starsFrom(gd,t)));
+    else runAssembly(work,g.asm.map(([s,h])=>({s,he:h})),fin);
   }
 }
 
