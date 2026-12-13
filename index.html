@@ -1360,7 +1360,7 @@ function sectionMenu(kind){
 function openUnit(kind,i){
   const all=units(kind),u=all[i],c=el('div');
   topic(SECTIONS[kind].t);
-  view(navBar(u.title,()=>sectionMenu(kind)),c);
+  view(navBar('',()=>sectionMenu(kind)),c);   // the bubble above already names the topic
   say(u.title);   // inside a topic the bubble names it
   const ctrl={again:()=>openUnit(kind,i),menu:()=>sectionMenu(kind),next:i<all.length-1?()=>openUnit(kind,i+1):null};
   const done=(good,total)=>finishScreen(c,unitKey(kind,i),starsFrom(good,total),ctrl);
