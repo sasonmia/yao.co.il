@@ -353,7 +353,7 @@ function speak(text,rate=.85){
 function stopVoice(){player.pause()}
 function say(he,en){
   const b=$('#bubble');b.replaceChildren();
-  if(he)b.append(el('div',{html:he}));
+  if(he)b.append(el('div',{html:he,dir:'auto'}));
   if(en){b.append(el('div',{class:'en',dir:'ltr'},en,' ',el('button',{class:'spk','aria-label':'שמעו',onclick:()=>speak(en)},'🔊')));}
 }
 function micButton(onFinal){
@@ -1361,7 +1361,7 @@ function openUnit(kind,i){
   const all=units(kind),u=all[i],c=el('div');
   topic(SECTIONS[kind].t);
   view(navBar(u.title,()=>sectionMenu(kind)),c);
-  say(SECTIONS[kind].intro);
+  say(u.title);   // inside a topic the bubble names it
   const ctrl={again:()=>openUnit(kind,i),menu:()=>sectionMenu(kind),next:i<all.length-1?()=>openUnit(kind,i+1):null};
   const done=(good,total)=>finishScreen(c,unitKey(kind,i),starsFrom(good,total),ctrl);
   ({words:unitWords,stories:unitStory,listening:unitListening,grammar:unitGrammar})[kind](c,u,done);
