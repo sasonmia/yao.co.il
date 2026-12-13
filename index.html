@@ -628,7 +628,6 @@ const STATIONS=[
 ];
 
 // stations that need reading and writing start in grade 3
-const wordCount=()=>CH.slice(0,wordLimit(S.level)).reduce((a,c)=>a+c.w.length,0);
 const stationIds=()=>STATIONS.map((_,i)=>i).filter(i=>STATIONS[i].n!=='Say It!'&&!(isKid()&&STATIONS[i].n==='. or ?'));
 const swStations=()=>isKid()?SWST.slice(0,2):SWST;
 
@@ -784,7 +783,7 @@ function home(){
   const lKeys=[...upTo(5).flatMap(g=>upTo(LST.length).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
   const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
   const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
-  const cWords=bigCard(wordsMenu,'🔤',`${wordCount()} המילים הראשונות`,`Pre-A1 · ${wl} מקבצים · ${stationIds().length} תחנות תרגול`,wp);
+  const cWords=bigCard(wordsMenu,'🔤','סקירת מילים בסיסיות',`Pre-A1 · ${wl} מקבצים · ${stationIds().length} תחנות תרגול`,wp);
   const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
   [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
@@ -1033,7 +1032,7 @@ function openLetStation(gi,si){
 function wordsMenu(){
   topic('voc');
   say(`בחרו מקבץ מילים. בכל מקבץ ${stationIds().length} תחנות!`,'Pick a word group.');
-  view(navBar(`${wordCount()} מילים`,home),
+  view(navBar('סקירת מילים בסיסיות',home),
     el('div',{class:'grid'},CH.slice(0,wordLimit(S.level)).map((ch,ci)=>{
       const max=stationIds().length*3,s=stationIds().reduce((a,si)=>a+(S.stars[`w${ci}_${si}`]||0),0);
       return el('button',{class:'tile-btn',onclick:()=>chunkMenu(ci)},el('span',{class:'ic'},icon([ch.i,['hop','sway','pop','wiggle'][ci%4]])),el('div',{},`${ci+1}. ${ch.t}`),el('div',{class:'st'},s===max?'🏆':`${s}/${max} ⭐`));
