@@ -2,6 +2,7 @@
 הרצה:  python tools/preview_server.py          (מוקאפים, פורט 8765)
        python tools/preview_server.py --site   (האתר עצמו, פורט 8766)
 """
+import os
 import posixpath
 import sys
 from functools import partial
@@ -31,6 +32,18 @@ class Handler(SimpleHTTPRequestHandler):
             base, parts = "content", parts[1:]
         return str(ROOT.joinpath(base, *parts))
 
+    def do_GET(self):
+        # --site only: say "there is a server" so the sign-in screen shows; no accounts exist locally
+        if self.site and urlsplit(self.path).path == "/api/health":
+            body = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -38,6 +51,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     Handler.site = "--site" in sys.argv
-    port = 8766 if Handler.site else 8765
+    port = int(os.environ.get("PORT") or (8766 if Handler.site else 8765))
     print(f"{'Site' if Handler.site else 'Mockups'}: http://localhost:{port}/")
     ThreadingHTTPServer(("127.0.0.1", port), partial(Handler)).serve_forever()

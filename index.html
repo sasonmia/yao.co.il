@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yuli</title>
+<title>יולי – אתר לימוד אנגלית לילדים</title>
 <meta name="description" content="יולי הינשוף: תרגול אנגלית ודיבור – 200 מילים, דקדוק ראשון ושיחה.">
 <meta name="theme-color" content="#1565C0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🦉%3C/text%3E%3C/svg%3E">
@@ -26,7 +26,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 16px;flex:1;min-height:66px;box-shadow:0 4px 0 var(--ink);margin-bottom:8px}
 #bubble::before{content:'';position:absolute;right:-11px;bottom:22px;width:18px;height:18px;background:#fff;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(-45deg)}
 #bubble .en{font-size:21px;font-weight:600;color:var(--teal-d);margin-top:2px}
-.spk{border:0;background:none;font-size:20px;padding:0 4px}
+.spk{display:inline-grid;place-items:center;vertical-align:middle;min-width:48px;min-height:48px;margin-inline-start:8px;background:#fff;border:2px solid #C9C2AE;border-bottom-width:5px;border-radius:16px;font-size:22px;padding:0 4px}
+.spk:active{transform:translateY(3px);border-bottom-width:2px}
 main{max-width:780px;margin:0 auto;padding:8px 16px 48px}
 .nav{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px;gap:8px}
 .crumb{font-weight:700}
@@ -190,10 +191,30 @@ body.kid .exitrow .btn,body.kid .nav .btn{min-height:48px;font-size:17px}
 body.kid .opt{min-height:88px}
 body.kid .big-card{padding:20px 16px}
 body.kid .big-card b{font-size:23px}
+.topbar{max-width:780px;margin:0 auto;padding:0 16px;display:flex;align-items:flex-start;gap:8px}
+#navslot{flex:1}
+#navslot .nav{margin:8px 0}
+.topbar .exitrow{margin:0;padding:8px 0 0}
+.topbar .exitrow:empty{display:none}
+.ico svg{width:1.25em;height:1.25em;vertical-align:-.25em}
+.opts:not(.three):not(.wrap)>.opt:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}
+@media(min-width:700px){.grid.cards{grid-template-columns:1fr 1fr}}
+.grid.cards .tile-btn .st{font-size:20px;color:#7A5B00}
+.seg{display:flex;gap:4px;padding:4px;border:3px solid var(--teal);border-radius:18px;margin-bottom:10px}
+.seg button{flex:1;min-height:48px;border:0;border-radius:12px;background:none;font-weight:700;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.btn.wide{display:block;width:100%;margin-top:12px}
+.field{display:block;margin-top:12px;font-weight:700;text-align:start}
+.field span{display:block;margin-bottom:4px}
+.field input{margin-top:0!important}
+.field small{display:block;margin-top:4px;font-weight:400;font-size:15px;color:#4A5575}
+input[aria-invalid=true]{border-color:var(--bad)!important;background:#FFE4E4!important}
+.textlink{display:inline-block;min-width:44px;line-height:44px;font-size:16px;text-decoration:underline}
+@media(min-width:900px){body{font-size:20px}.note{font-size:17px}}
 </style>
 </head>
 <body>
-<div class="exitrow" id="exitrow"></div>
+<div class="topbar"><div id="navslot"></div><div class="exitrow" id="exitrow"></div></div>
 <div class="top">
   <div id="owlwrap">
     <svg id="owl" viewBox="0 0 120 124" role="img" aria-label="Yuli the owl">
@@ -385,9 +406,14 @@ function heard(target,text){
 }
 
 /* ---------- views ---------- */
+// one set of line icons for the site's own buttons (content pictures stay emoji)
+const ICONS={exit:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>',register:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  grade:'<path d="M2 9l10-4 10 4-10 4zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/>',
+  star:'<path fill="#FFC933" d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>'};
+const ico=n=>el('span',{class:'ico','aria-hidden':'true',html:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`});
 const main=$('#main');
-const syncExit=()=>{const r=$('#exitrow');if(!r)return;const on=!!S.name;
-  if(on&&!r.firstChild)r.append(el('button',{class:'btn ghost',onclick:logout},'🚪 יציאה'));
+const syncExit=()=>{const r=$('#exitrow');if(!r)return;const on=!!S.name&&!!main.querySelector('[data-home]');
+  if(on&&!r.firstChild)r.append(el('button',{class:'btn ghost',onclick:()=>{if(confirm(S.guest?'בטוחים שרוצים לצאת? ההתקדמות של אורח לא נשמרת.':'בטוחים שרוצים לצאת?'))logout()}},ico('exit'),' יציאה'));
   else if(!on&&r.firstChild)r.replaceChildren()};
 new MutationObserver(syncExit).observe(main,{childList:true});
 function decorate(){
@@ -398,14 +424,16 @@ function decorate(){
     p.replaceChildren(el('span',{class:'count'},p.textContent));
   });
   main.querySelectorAll('.fb').forEach(f=>{
+    if(!f.hasAttribute('role'))f.setAttribute('role','status');
     const t=f.textContent.trim(),state=/^(✅|🎉|👍)/u.test(t)?'good':/^🙂/u.test(t)?'again':'';
     if(state){if(f.dataset.state!==state)f.dataset.state=state}else if(f.dataset.state)delete f.dataset.state;
   });
 }
 new MutationObserver(decorate).observe(main,{childList:true,subtree:true});
-function view(...nodes){stopSpeech();document.body.classList.toggle('kid',isKid());main.replaceChildren(...nodes.filter(Boolean));window.scrollTo(0,0)}
+function view(...nodes){stopSpeech();document.body.classList.toggle('kid',isKid());const all=nodes.filter(Boolean),bar=all.find(n=>n.dataset&&n.dataset.bar!==undefined);
+  $('#navslot').replaceChildren(...(bar?[bar]:[]));main.replaceChildren(...all.filter(n=>n!==bar));window.scrollTo(0,0)}
 // No title in the bar: the owl's bubble names each screen.
-function navBar(_title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost','data-back':'',onclick:back},'→ חזרה'):el('span'),el('span'),extra||el('span'))}
+function navBar(_title,back,extra){return el('div',{class:'nav','data-bar':''},back?el('button',{class:'btn ghost','data-back':'',onclick:back},'→ חזרה'):el('span'),el('span'),extra||el('span'))}
 
 /* ---------- DATA: 200 words, 20 chunks x 10 ---------- */
 const CH=[
@@ -468,7 +496,7 @@ function runQuiz(c,qs,done){
     q.opts.forEach((o,k)=>{
       const b=el('button',{class:'opt'+(q.emoji?' emoji':''),dir:'ltr',type:'button',onclick:()=>{
         if(locked)return;
-        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great!';afterVoice(q.say?speak(q.say):null,()=>{if(!c.isConnected)return;i++;show()})}
+        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great! · כל הכבוד';afterVoice(q.say?speak(q.say):null,()=>{if(!c.isConnected)return;i++;show()})}
         else{if(first){const w=String(q.say||q.listen||'');if(w&&w.length<=40)missBuf.push(w)}first=false;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');fb.textContent='🙂 לא נורא, נסו שוב';if(q.hint)fb.append(bidiHint(q.hint));if(easy()){const h=q.say||q.listen;if(h&&String(h).length<=40)speak(String(h),.7)}}
       }},o);
       opts.append(b);
@@ -484,7 +512,7 @@ function stLearn(c,x){
   const show=()=>{topNext(null);
     const [en,he,em]=x.words[i];
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${x.words.length}`),
-      el('div',{class:'card'},el('div',{class:'emo'},vis(em)),el('div',{class:'en word',dir:'ltr'},en),el('div',{class:'he'},he),el('button',{class:'btn',onclick:()=>speak(en,.75)},'🔊 שמעו')),
+      el('div',{class:'card'},el('div',{class:'emo'},vis(em)),el('div',{class:'en word',dir:'ltr'},en),el('div',{class:'he'},he),el('button',{class:'btn sun',onclick:()=>speak(en,.75)},'🔊 שמעו')),
       el('div',{class:'row'},
         i<x.words.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
@@ -576,7 +604,7 @@ function stCopy(c,x){
     const fb=el('div',{class:'fb'});
     const go=()=>{
       const v=inp.value.trim();if(!v)return;
-      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great!';i++;afterVoice(speak(en),()=>c.isConnected&&next(),1000)}
+      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great! · כל הכבוד';i++;afterVoice(speak(en),()=>c.isConnected&&next(),1000)}
       else{errs++;fb.textContent='🙂 בדקו שוב את האותיות';inp.select()}
     };
     inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
@@ -688,7 +716,7 @@ function setLevel(l){
 }
 function levelPicker(){
   topic('');
-  say('באיזו כיתה אתם? בחרו, ואני אכין לכם משימות מתאימות.',null);
+  say('רגע לפני שמתחילים, בואו נכיר!',null);
   view(el('div',{class:'lesson'},el('h3',{style:'text-align:center'},'באיזו כיתה אתם?'),el('p',{style:'text-align:center'},'בחרו את הכיתה שלכם, ונתאים את המשימות. אפשר לשנות בכל רגע.')),
     el('div',{class:'grid'},LEVELS.map(([k,t,ic])=>el('button',{class:'tile-btn'+(S.level===k?' on':''),onclick:()=>setLevel(k)},el('span',{class:'ic'},ic),el('div',{style:'font-weight:600'},t)))),
     S.level?el('div',{class:'row'},el('button',{class:'btn ghost',onclick:home},'חזרה')):null);
@@ -731,7 +759,7 @@ function userPanel(){
       delete DB.users[S.name];DB.last='';saveDB();logout()}},'🗑️ מחיקת המשתמש')));
   view(navBar('ניהול משתמש',home),
     el('div',{class:'lesson'},el('h3',{},'👤 '+S.name),el('p',{},'כיתה: '+lvName(S.level)),
-      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},'🎓 שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'))),
+      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},ico('grade'),' שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'))),
     pwBox,delBox,msg);
 }
 
@@ -741,29 +769,35 @@ function home(){
   if(!S.name&&SERVER){
     say('הי! שמי הוא יולי, אנחנו יחד כדי ללמוד אנגלית.',null);
     const mode=window.__authMode||'login';
-    const un=el('input',{class:'text',type:'text',maxlength:'20',placeholder:mode==='register'?'שם משתמש בעברית או באנגלית':'שם משתמש',autocomplete:'username',dir:'auto',style:'width:100%;box-sizing:border-box;font-family:inherit'});
-    const pw=el('input',{class:'text',type:'password',maxlength:'64',placeholder:'סיסמה (6 תווים לפחות)',autocomplete:mode==='login'?'current-password':'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'});
-    const em=mode==='register'?el('input',{class:'text',type:'email',maxlength:'100',placeholder:'מייל (של ההורה)',autocomplete:'email',dir:'ltr',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
-    const pw2=mode==='register'?el('input',{class:'text',type:'password',maxlength:'64',placeholder:'הקלידו שוב את הסיסמה',autocomplete:'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
-    const err=el('div',{class:'fb'});
-    const tab=(m,t)=>el('button',{type:'button',class:'btn'+(mode===m?'':' ghost'),style:'flex:1',onclick:()=>{window.__authMode=m;home()}},t);
+    const un=el('input',{class:'text',type:'text',maxlength:'20',autocomplete:'username',dir:'auto',style:'width:100%;box-sizing:border-box;font-family:inherit'});
+    const pw=el('input',{class:'text',type:'password',maxlength:'64',autocomplete:mode==='login'?'current-password':'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'});
+    const em=mode==='register'?el('input',{class:'text',type:'email',maxlength:'100',autocomplete:'email',dir:'ltr',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
+    const pw2=mode==='register'?el('input',{class:'text',type:'password',maxlength:'64',autocomplete:'new-password',style:'width:100%;box-sizing:border-box;font-family:inherit;margin-top:10px'}):null;
+    const err=el('div',{class:'fb',role:'alert'});
+    const tab=(m,t)=>el('button',{type:'button','aria-pressed':String(mode===m),onclick:()=>{window.__authMode=m;home()}},t);
+    const field=(label,input,hint)=>input&&el('label',{class:'field'},el('span',{},label),input,hint?el('small',{},hint):null);
+    const bad=(input,msg)=>{input.setAttribute('aria-invalid','true');input.focus();if(msg)err.textContent=msg};
     const form=el('form',{novalidate:'',onsubmit:e=>{
         e.preventDefault();err.textContent='';err.className='fb';
-        if(mode==='login')return serverLogin(un.value,pw.value,err);
-        if(!/^[A-Za-z\u05D0-\u05EA0-9_.-]{3,20}$/.test(un.value.trim())){err.textContent='🙂 שם המשתמש: 3–20 תווים, בעברית או באנגלית (אותיות, ספרות, _ . -), בלי רווחים.';return}
-        if(!em.value.trim()){err.textContent='🙂 נא למלא כתובת מייל.';return}
-        if(pw.value!==pw2.value){err.textContent='🙂 הסיסמאות לא זהות.';return}
+        [un,em,pw,pw2].forEach(i=>i&&i.removeAttribute('aria-invalid'));
+        if(mode==='login'){if(!pw.value)bad(pw);if(!un.value.trim())bad(un);
+          if(!un.value.trim()||!pw.value){err.textContent='🙂 מלאו שם משתמש וסיסמה.';return}
+          return serverLogin(un.value,pw.value,err)}
+        if(!/^[A-Za-z\u05D0-\u05EA0-9_.-]{3,20}$/.test(un.value.trim()))return bad(un,'🙂 שם המשתמש: 3–20 תווים, בעברית או באנגלית (אותיות, ספרות, _ . -), בלי רווחים.');
+        if(!em.value.trim())return bad(em,'🙂 נא למלא כתובת מייל.');
+        if(pw.value!==pw2.value)return bad(pw2,'🙂 הסיסמאות לא זהות.');
         serverRegister(un.value,em.value,pw.value,err);
       }},
-      un,em,pw,pw2,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},mode==='login'?'כניסה':'הרשמה')),err);
+      field('שם משתמש',un,mode==='register'?'בעברית או באנגלית, בלי רווחים':null),field('מייל של ההורה',em),
+      field('סיסמה',pw,'לפחות 6 תווים'),field('שוב את הסיסמה',pw2),el('button',{class:'btn wide',type:'submit'},mode==='login'?'כניסה':'הרשמה'),err);
     view(el('div',{class:'lesson'},
-        el('div',{style:'font-size:56px;text-align:center'},'🦉'),
-        el('h3',{style:'text-align:center'},'יולי – אתר לימוד אנגלית לילדים'),
-        el('p',{style:'text-align:center'},'הכניסה למשתמשים רשומים. ההרשמה חופשית וקצרה: שם משתמש בעברית או באנגלית, מייל וסיסמה.')),
+        el('h1',{style:'text-align:center;font-size:22px;margin:4px 0'},'יולי – אתר לימוד אנגלית לילדים'),
+        el('p',{style:'text-align:center'},mode==='login'?'כתבו שם וסיסמה, ומתחילים!':'בקשו מהורה לעזור לכם להירשם. זה בחינם.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
-        el('div',{class:'row',style:'gap:8px;margin-bottom:10px'},tab('login','משתמש קיים'),tab('register','משתמש חדש'),el('button',{type:'button',class:'btn ghost',style:'flex:1',onclick:enterGuest},'👤 משתמש אורח')),form,
-        mode==='login'?el('div',{style:'margin-top:10px;font-size:13px'},el('a',{href:'#',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit;text-decoration:underline'},'איפוס סיסמה')):null),
-      el('div',{class:'note'},'אורח נכנס בלי פרטים, וההתקדמות שלו לא נשמרת. מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;text-decoration:underline'},'פרטיות')));
+        el('div',{class:'seg'},tab('login','משתמש קיים'),tab('register','משתמש חדש')),
+        el('button',{type:'button',class:'btn ghost wide',onclick:enterGuest},ico('user'),' משתמש אורח'),form,
+        mode==='login'?el('div',{},el('a',{href:'#',class:'textlink',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit'},'איפוס סיסמה')):null),
+      el('div',{class:'note'},'אורח נכנס בלי פרטים, וההתקדמות שלו לא נשמרת. מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},class:'textlink',style:'color:inherit'},'פרטיות')));
     setTimeout(()=>un.focus(),50);
     return;
   }
@@ -788,10 +822,10 @@ function home(){
   const gLessons=upTo(G.length).filter(g=>!(S.level==='3'&&g===3));
   const gp=Math.round(starsOf(gLessons.flatMap(g=>upTo(GST.length).map(i=>`g${g}_${i}`)))/(gLessons.length*GST.length*3)*100);
   const lKeys=[...upTo(5).flatMap(g=>upTo(LST.length).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
-  const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),pct===undefined?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
+  const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),!pct?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
   const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
-  const cWords=bigCard(wordsMenu,'🔤','סקירת מילים בסיסיות',`Pre-A1 · ${wl} מקבצים · ${stationIds().length} תחנות תרגול`,wp);
-  const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','A1 · TO BE, הווה פשוט, ציווי, and / but / or',gp);
+  const cWords=bigCard(wordsMenu,'🔤','סקירת מילים בסיסיות','מילים ראשונות באנגלית: שומעים, קוראים ומשחקים',wp);
+  const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','בונים משפטים באנגלית',gp);
   const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
   [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
   const older=L<=2?[cABC,cWords]:L===3?[cWords,cGram,cABC]:L===4?[cWords,cGram,cPrac,cABC]:[cWords,cGram,cPrac];
@@ -800,9 +834,9 @@ function home(){
   const nameForm=null;
   view(
     nameForm,
-    el('div',{class:'nav'},(S.guest?el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:()=>{window.__authMode='register';logout()}},'📝 הרשמה'):el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},'👤 ניהול משתמש')),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},'🎓 '+lvName(S.level)),el('span',{class:'pill'},'⭐ '+total)),
-    el('div',{class:'hero'},cards),
-    el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך.'+(L>=4?' דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.':'')));
+    el('div',{class:'nav'},(S.guest?el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:()=>{if(confirm('לעבור להרשמה? ההתקדמות של אורח לא נשמרת.')){window.__authMode='register';logout()}}},ico('register'),' הרשמה'):el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:userPanel},ico('user'),' ניהול משתמש')),el('button',{class:'btn ghost',style:'padding:6px 12px',onclick:levelPicker},ico('grade'),' '+lvName(S.level)),el('span',{class:'pill'},ico('star'),' '+total)),
+    el('div',{class:'hero','data-home':''},cards),
+    el('div',{class:'note'},el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},class:'textlink',style:'color:inherit;float:left'},'פרטיות'),'האתר הוא כלי עזר לתרגול ואינו אתר רשמי של משרד החינוך.'+(L>=4?' דיבור: לחצו על 🎤 ודברו באנגלית. אם אין מיקרופון זמין – אפשר להקליד.':'')));
 }
 
 /* ---------- Letters (grades 1-2): hear the letters, then how to say them ---------- */
@@ -851,7 +885,7 @@ function stLetMeet(c,x){
         el('div',{class:'he'},'שם האות: '+l[2]),
         el('div',{class:'emo',style:'margin-top:8px'},vis(l[4])),
         el('div',{class:'en',dir:'ltr',style:'font-size:30px;font-weight:600',html:lWordHtml(l)}),el('div',{class:'he'},l[5]),
-        el('button',{class:'btn',onclick:()=>speak(`${l[1]}. ${l[3]}`,.65)},'🔊 שמעו')),
+        el('button',{class:'btn sun',onclick:()=>speak(`${l[1]}. ${l[3]}`,.65)},'🔊 שמעו')),
       el('div',{class:'row'},
         i<x.letters.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
@@ -869,7 +903,7 @@ function stLetSay(c,x){
         el('div',{class:'emo',style:'margin-top:8px'},vis(l[4])),
         el('div',{class:'en',dir:'ltr',style:'font-size:30px;font-weight:600',html:lWordHtml(l)}),
         el('div',{class:'row',style:'justify-content:center'},
-          el('button',{class:'btn',onclick:()=>speak(l[1],.55)},'🔊 שם האות'),
+          el('button',{class:'btn sun',onclick:()=>speak(l[1],.55)},'🔊 שם האות'),
           el('button',{class:'btn sun',onclick:()=>speak(l[3],.5)},'🔊 המילה לאט'))),
       el('div',{class:'note'},'קודם מקשיבים, אחר כך אומרים בקול יחד עם יולי.'),
       el('div',{class:'row'},
@@ -878,21 +912,23 @@ function stLetSay(c,x){
   };
   show();
 }
-const lOthers=(l,n)=>shuffle(LET.filter(o=>o[0]!==l[0])).slice(0,n);
+// wrong answers come only from letters met so far: this group and the groups before it
+const lLearned=ls=>LET.slice(0,Math.max(...ls.map(l=>LET.indexOf(l)))+1);
+const lOthers=(l,n,pool=LET)=>shuffle(pool.filter(o=>o[0]!==l[0])).slice(0,n);
 function stLetPick(c,x){
-  const qs=shuffle(x.letters).map(l=>mkq(P('<div style="font-size:22px">🔊 איזו אות שמעתם?</div>',l[1]),[l,...lOthers(l,3)].map(lgBig),0,{cls:'',listen:l[1],say:l[1]}));
+  const qs=shuffle(x.letters).map(l=>mkq(P('<div style="font-size:22px">🔊 איזו אות שמעתם?</div>',l[1]),[l,...lOthers(l,3,lLearned(x.letters))].map(lgBig),0,{cls:'',listen:l[1],say:l[1]}));
   runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
 }
 function stLetCase(c,x){
   const qs=shuffle(x.letters).map((l,k)=>{
-    const up=k%2===0,o=lOthers(l,3);
+    const up=k%2===0,o=lOthers(l,3,lLearned(x.letters));
     return mkq(P(`<div style="font-size:20px">${up?'מצאו את האות הקטנה':'מצאו את האות הגדולה'}</div><div class="en" dir="ltr" style="font-size:72px;font-weight:600">${up?l[0]:l[0].toLowerCase()}</div>`,l[1]),
       [up?l[0].toLowerCase():l[0],...o.map(z=>up?z[0].toLowerCase():z[0])],0,{say:l[1]});
   });
   runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
 }
 function stLetFirst(c,x){
-  const qs=shuffle(x.letters).map(l=>mkq(P(`<span class="emo">${visH(l[4])}</span><div style="font-size:20px">${l[7]?'באיזו אות מסתיימת המילה?':'באיזו אות מתחילה המילה?'}</div><div class="he">${l[5]}</div>`,l[3]),[l,...lOthers(l,2)].map(o=>o[0]),0,{cls:'three',listen:l[3],say:l[3]}));
+  const qs=shuffle(x.letters).map(l=>mkq(P(`<span class="emo">${visH(l[4])}</span><div style="font-size:20px">${l[7]?'באיזו אות מסתיימת המילה?':'באיזו אות מתחילה המילה?'}</div><div class="he">${l[5]}</div>`,l[3]),[l,...lOthers(l,2,lLearned(x.letters))].map(o=>o[0]),0,{cls:'three',listen:l[3],say:l[3]}));
   runQuiz(c,qs,(g,t)=>x.finish(starsFrom(g,t)));
 }
 const LST=[
@@ -957,7 +993,7 @@ const SWST=[
 function lettersWords(){
   topic('abc');
   say('עכשיו קוראים מילים קצרות!','Let\'s read short words!');
-  view(navBar('מילים קצרות',lettersMenu),el('div',{class:'grid'},swStations().map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openSWStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l6_'+si]||0))))));
+  view(navBar('מילים קצרות',lettersMenu),el('div',{class:'grid'},swStations().map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openSWStation(si)},el('span',{class:'ic'},st.i),el('div',{style:'font-weight:600'},`${si+1}. ${st.he}`),el('small',{class:'en',dir:'ltr'},st.n),el('div',{class:'st'},starsStr(S.stars['l6_'+si]||0))))));
 }
 function openSWStation(si){
   topic('abc');
@@ -978,7 +1014,7 @@ function lettersMenu(){
 function lettersAll(){
   topic('abc');
   say('עכשיו כל ה-ABC ביחד!','Now the whole ABC!');
-  view(navBar('A–Z',lettersMenu),el('div',{class:'grid'},ALLST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openAllStation(si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['l5_'+si]||0))))));
+  view(navBar('A–Z',lettersMenu),el('div',{class:'grid'},ALLST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openAllStation(si)},el('span',{class:'ic'},st.i),el('div',{style:'font-weight:600'},`${si+1}. ${st.he}`),el('small',{class:'en',dir:'ltr'},st.n),el('div',{class:'st'},starsStr(S.stars['l5_'+si]||0))))));
 }
 function openAllStation(si){
   topic('abc');
@@ -999,7 +1035,7 @@ function stAllHear(c,x){
   const fin=x.doneBar();fin.hidden=true;
   c.replaceChildren(el('div',{class:'opts three',dir:'ltr',style:'grid-template-columns:repeat(4,1fr)'},cells),
     el('div',{class:'note'},'לחצו על אות כדי לשמוע אותה, או על ▶ כדי לשמוע את כל ה-ABC לפי הסדר.'),
-    el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn',onclick:play},'▶ שמעו את כל ה-ABC'),fin));
+    el('div',{class:'row',style:'justify-content:center'},el('button',{class:'btn sun',onclick:play},'▶ שמעו את כל ה-ABC'),fin));
 }
 function stAllNext(c,x){
   const qs=shuffle(LET.slice(0,25)).slice(0,8).map(l=>{const n=LET[LET.indexOf(l)+1];
@@ -1019,9 +1055,9 @@ const ALLST=[
 ];
 function lettersGroup(gi){
   topic('abc');
-  say(`אותיות ${lgTitle(LGROUPS[gi])}. מתחילים מתחנה 1!`,'Let\'s go!');
+  say(`אותיות ${lgTitle(LGROUPS[gi])}. ${LST.some((_,k)=>S.stars[`l${gi}_${k}`])?'ממשיכים!':'מתחילים מתחנה 1!'}`,'Let\'s go!');
   view(navBar(lgTitle(LGROUPS[gi]),lettersMenu),
-    el('div',{class:'grid'},LST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openLetStation(gi,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${si+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`l${gi}_${si}`]||0))))));
+    el('div',{class:'grid'},LST.map((st,si)=>el('button',{class:'tile-btn',onclick:()=>openLetStation(gi,si)},el('span',{class:'ic'},st.i),el('div',{style:'font-weight:600'},`${si+1}. ${st.he}`),el('small',{class:'en',dir:'ltr'},st.n),el('div',{class:'st'},starsStr(S.stars[`l${gi}_${si}`]||0))))));
 }
 function openLetStation(gi,si){
   topic('abc');
@@ -1045,9 +1081,9 @@ function wordsMenu(){
 function chunkMenu(ci){
   topic('voc');
   const ch=CH[ci];
-  say(`מקבץ ${ci+1}: ${ch.t}. התחילו מתחנה 1!`,'Let\'s go!');
+  say(`מקבץ ${ci+1}: ${ch.t}. ${stationIds().some(si=>S.stars[`w${ci}_${si}`])?'ממשיכים!':'התחילו מתחנה 1!'}`,'Let\'s go!');
   view(navBar(`${ci+1}. ${ch.t}`,wordsMenu),
-    el('div',{class:'grid'},stationIds().map((si,n)=>{const st=STATIONS[si];return el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${n+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0)))})));
+    el('div',{class:'grid'},stationIds().map((si,n)=>{const st=STATIONS[si];return el('button',{class:'tile-btn',onclick:()=>openStation(ci,si)},el('span',{class:'ic'},st.i),el('div',{style:'font-weight:600'},`${n+1}. ${st.he}`),el('small',{class:'en',dir:'ltr'},st.n),el('div',{class:'st'},starsStr(S.stars[`w${ci}_${si}`]||0)))})));
 }
 function openStation(ci,si){
   topic('voc');
@@ -1149,7 +1185,7 @@ const GST=[{he:'לומדים',i:'📘'},{he:'משלימים מילה',i:'🧠'},
 function grammarMenu(){
   topic('gram');
   say('בואו נלמד דקדוק דרך משפטים!','Let\'s learn grammar!');
-  view(navBar('דקדוק A1',home),el('div',{class:'hero'},G.map((g,gi)=>S.level==='3'&&gi===3?null:(g=>{
+  view(navBar('דקדוק ראשון',home),el('div',{class:'hero'},G.map((g,gi)=>S.level==='3'&&gi===3?null:(g=>{
     const s=GST.reduce((a,_,k)=>a+(S.stars[`g${gi}_${k}`]||0),0);
     return el('button',{class:'big-card',onclick:()=>lessonMenu(gi)},el('span',{class:'ic'},g.i),el('span',{style:'flex:1'},el('b',{},g.t),el('small',{},`${s}/${GST.length*3} ⭐`)));
   })(g)).filter(Boolean)));
@@ -1289,7 +1325,7 @@ function practiceMenu(){
   topic('prac');
   say('תרגול בסגנון מבחן: אוכל, מטבח ומסעדה. בואו נתרגל!');
   view(navBar('תרגול בסגנון מבחן',home),
-    el('div',{class:'grid'},PST.map((st,k)=>el('button',{class:'tile-btn',onclick:()=>openP(k)},el('span',{class:'ic'},st.i),el('div',{class:'en',style:'font-weight:600'},`${k+1}. ${st.n}`),el('small',{},st.he),el('div',{class:'st'},starsStr(S.stars['p'+k]||0))))));
+    el('div',{class:'grid'},PST.map((st,k)=>el('button',{class:'tile-btn',onclick:()=>openP(k)},el('span',{class:'ic'},st.i),el('div',{style:'font-weight:600'},`${k+1}. ${st.he}`),el('small',{class:'en',dir:'ltr'},st.n),el('div',{class:'st'},starsStr(S.stars['p'+k]||0))))));
 }
 function openP(k){
   topic('prac');
@@ -1365,7 +1401,7 @@ function openUnit(kind,i){
   const all=units(kind),u=all[i],c=el('div');
   topic(SECTIONS[kind].t);
   view(navBar('',()=>sectionMenu(kind)),c);   // the bubble above already names the topic
-  say(u.title);   // inside a topic the bubble names it
+  say(kind==='words'?`בואו נלמד מילים בנושא ${u.title}!`:u.title);   // inside a topic the bubble names it
   const ctrl={again:()=>openUnit(kind,i),menu:()=>sectionMenu(kind),next:i<all.length-1?()=>openUnit(kind,i+1):null};
   const done=(good,total)=>finishScreen(c,unitKey(kind,i),starsFrom(good,total),ctrl);
   ({words:unitWords,stories:unitStory,listening:unitListening,grammar:unitGrammar})[kind](c,u,done);
@@ -1383,7 +1419,7 @@ function unitWords(c,u,done){
     const pic=w.color?el('span',{class:'sw',style:'width:96px;height:96px;background:'+w.color}):w.emoji||'';
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${u.items.length}`),
       el('div',{class:'card'},pic?el('div',{class:'emo'},pic):'',el('div',{class:'en word',dir:'ltr'},w.word),el('div',{class:'he'},w.hebrew),
-        el('div',{style:'margin-bottom:12px'},enBlock(w.sentence,22)),el('button',{class:'btn',onclick:()=>speak(text)},'🔊 שמעו')),
+        el('div',{style:'margin-bottom:12px'},enBlock(w.sentence,22)),el('button',{class:'btn sun',onclick:()=>speak(text)},'🔊 שמעו')),
       el('div',{class:'row'},el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
         el('button',{class:'btn',onclick:()=>{if(i<u.items.length-1){i++;show()}else quiz()}},i<u.items.length-1?'הבאה ←':'לחידון ←')));
   };
@@ -1484,7 +1520,7 @@ function addGuards(){
   for(let n=(history.state&&history.state.yuli)||0;n<GUARDS;n++)history.pushState({yuli:n+1},'');
 }
 document.addEventListener('click',e=>{if(e.isTrusted)addGuards()},true);
-const backButton=()=>main.querySelector('[data-back]')||
+const backButton=()=>document.querySelector('[data-back]')||
   [...main.querySelectorAll('button')].find(b=>b.textContent.trim()==='חזרה');
 window.addEventListener('popstate',e=>{
   const b=backButton();
