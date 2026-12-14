@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>יולי – אתר לימוד אנגלית לילדים</title>
 <meta name="description" content="יולי הינשוף: תרגול אנגלית ודיבור – 200 מילים, דקדוק ראשון ושיחה.">
-<meta name="theme-color" content="#1565C0">
+<meta name="theme-color" content="#2B2F6B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🦉%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#FFF8E7;--ink:#1F2A44;--teal:#14B8A6;--teal-d:#0E8F82;--sun:#FFB020;--coral:#FF6B6B;--line:#EADFC6;--ok:#22A559;--bad:#E5484D}
@@ -267,6 +267,83 @@ body.kid .btn{border-radius:999px}
 @keyframes starup{0%{transform:translateY(0) scale(.4)}60%{opacity:1}100%{transform:translateY(-44px) scale(1.2);opacity:0}}
 .stars-big{animation:popin .6s ease-out}
 @keyframes popin{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* ---------- design "illustrated world": a night sky per topic, planets and hills, big picture tiles ---------- */
+:root{--sky:#2B2F6B;--hill1:#454A9C;--hill2:#5A60BD}
+body[data-topic=abc]{--sky:#43275F;--hill1:#6B3B86;--hill2:#8A4A9C}
+body[data-topic=voc]{--sky:#1D3A6E;--hill1:#2D5796;--hill2:#3B6FB5}
+body[data-topic=gram]{--sky:#173F45;--hill1:#22606A;--hill2:#2E7A78}
+body[data-topic=prac]{--sky:#3A2F5E;--hill1:#5B4A86;--hill2:#7660A3}
+body[data-topic=listen]{--sky:#33286B;--hill1:#4F3F9A;--hill2:#6651BB}
+body.senior{filter:none;--hill1:#2F3566;--hill2:#3B427D;--sky:#181D38}
+body{background:var(--sky);min-height:100vh;position:relative;isolation:isolate;transition:background-color .4s}
+/* stars, moon and a ringed planet */
+body::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(circle at 9% 14%,#FFF3B0 2px,transparent 3px),radial-gradient(circle at 24% 52%,#FFF3B0 1.5px,transparent 2.5px),
+   radial-gradient(circle at 78% 34%,#FFF3B0 2px,transparent 3px),radial-gradient(circle at 91% 68%,#FFF3B0 1.5px,transparent 2.5px),
+   radial-gradient(circle at 63% 8%,#fff 1.5px,transparent 2.5px),radial-gradient(circle at 42% 76%,#fff 1.5px,transparent 2.5px),
+   radial-gradient(circle at 6% 82%,#FFF3B0 2px,transparent 3px)}
+/* hills at the bottom of the sky */
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:150px;z-index:-1;pointer-events:none;background:var(--hill1);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150' preserveAspectRatio='none'%3E%3Cpath d='M0 70q90-60 190-20t210-30v130H0z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 150' preserveAspectRatio='none'%3E%3Cpath d='M0 70q90-60 190-20t210-30v130H0z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+.top{position:relative;align-items:center;padding-top:14px;padding-bottom:14px}
+.top::before{content:'';position:absolute;left:18px;top:-6px;width:38px;height:38px;border-radius:50%;box-shadow:-9px 7px 0 0 #FFE9A8;transform:rotate(-20deg);opacity:.95;pointer-events:none;z-index:-1}
+#owlwrap{width:112px;filter:drop-shadow(0 8px 0 rgba(0,0,0,.22))}
+@media(max-width:480px){#owlwrap{width:88px}}
+#bubble{font-weight:700;margin-bottom:0}
+:focus-visible{outline-color:#FFE08A}
+.lesson :focus-visible,.card :focus-visible,.qp :focus-visible{outline-color:var(--ink)}
+/* text that sits directly on the sky */
+.prog,.note,.note a,main>.he,main>div>.he,.crumb{color:#EEF0FF}
+.fb:not([data-state]){color:#fff}
+.lesson .fb:not([data-state]),.card .fb:not([data-state]){color:var(--ink)}
+.lesson .prog,.card .prog,.lesson .note,.card .note,.lesson .note a,.card .note a{color:#4A5575}
+.prog.withbar::before{background:linear-gradient(to left,#FFC933 var(--p),rgba(255,255,255,.28) var(--p))}
+/* chunky, friendly buttons and answers */
+.btn{border-bottom:6px solid rgba(0,0,0,.25);box-shadow:none}
+.btn:active{border-bottom-width:2px;transform:translateY(3px)}
+.btn.ghost{border:0;border-bottom:6px solid #C9CBEA}
+.btn.sun{background:#FFB020;border-bottom:6px solid #C98300;font-size:1.1em}
+.opt,.tile,.ltr{border:3px solid transparent;border-bottom:7px solid #C9CBEA;border-radius:28px;box-shadow:none}
+.ltr{border-radius:18px;border-bottom-width:5px}
+.opt{font-size:30px}
+.opt.emoji{font-size:58px}
+.opt.ok{border-color:var(--ok)}
+.opt.bad{border-color:var(--bad)}
+.pill{border-bottom:5px solid #C9CBEA}
+.lesson,.card,.qp,.chat{box-shadow:0 8px 0 rgba(0,0,0,.18)}
+/* home: two columns of picture tiles */
+.hero[data-home]{grid-template-columns:1fr 1fr;gap:12px}
+.hero[data-home] .big-card{flex-direction:column;justify-content:flex-start;text-align:center;gap:10px;padding:18px 10px;border:0;border-bottom:8px solid rgba(0,0,0,.22);border-radius:28px;box-shadow:none;background:var(--card-soft)}
+.hero[data-home] .big-card:last-child:nth-child(odd){grid-column:1/-1}
+.hero[data-home] .big-card>span:last-child{flex:none!important;width:100%}
+.hero[data-home] .big-card[data-t] .ic{background:none;width:auto;height:auto}
+.hero[data-home] .big-card .art{width:88px;height:88px;animation:float 4s ease-in-out infinite}
+.hero[data-home] .big-card:nth-child(even) .art{animation-delay:-2s}
+.hero[data-home] .big-card b{font-size:19px}
+.hero[data-home] .big-card small{display:block;font-size:14px;line-height:1.35;margin-top:4px;color:#2F3A5C}
+.big-card[data-t=abc]{--card-soft:#F8CBDA}.big-card[data-t=voc]{--card-soft:#C2DDF8}.big-card[data-t=gram]{--card-soft:#FAD3A8}
+.big-card[data-t=prac]{--card-soft:#CBE5A8}.big-card[data-t=listen]{--card-soft:#DCD0F7}
+.hero:not([data-home]) .big-card{border-bottom:8px solid #C9CBEA}
+.next{border-bottom:8px solid #C9CBEA}
+/* station and topic lists: picture tiles too */
+.grid.cards{grid-template-columns:1fr 1fr}
+.grid.cards .tile-btn{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:6px;text-align:center;padding:16px 8px;background:var(--soft);border:0;border-bottom:8px solid rgba(0,0,0,.22);border-radius:28px;box-shadow:none}
+.grid.cards .tile-btn>div:not(.st),.grid.cards .tile-btn small{text-align:center;width:100%}
+.grid.cards .tile-btn>div:not(.st){font-size:17px;line-height:1.3}
+.grid.cards .tile-btn .ic{width:84px;height:84px;border-radius:50%;background:#fff;font-size:44px}
+.grid.cards .tile-btn .ic .art{width:60px;height:60px}
+.grid.cards .tile-btn .st{margin-top:auto;font-size:20px}
+.tile-btn:not(.on){background:#fff}
+.grid:not(.cards) .tile-btn{border:0;border-bottom:8px solid #C9CBEA;border-radius:28px}
+.grid:not(.cards) .tile-btn .ic .art{width:56px;height:56px;margin:0 auto}
+.grid:not(.cards) .tile-btn.on{background:#FFF0C7;border-bottom-color:#C98300}
+@media(min-width:700px){.hero[data-home]{grid-template-columns:repeat(3,1fr)}.grid.cards{grid-template-columns:repeat(3,1fr)}
+  .hero[data-home] .big-card:last-child:nth-child(odd){grid-column:auto}}
+@keyframes float{50%{transform:translateY(-6px)}}
+/* finishing a station */
+.stars-big{filter:drop-shadow(0 4px 0 rgba(0,0,0,.15))}
 </style>
 </head>
 <body>
@@ -279,6 +356,26 @@ body.kid .btn{border-radius:999px}
 <symbol id="a-rainbow" viewBox="0 0 64 64"><g fill="none" stroke-width="6" stroke-linecap="round"><path d="M6 48a26 26 0 0152 0" stroke="#E8473F"/><path d="M13 48a19 19 0 0138 0" stroke="#FFB020"/><path d="M20 48a12 12 0 0124 0" stroke="#3FA653"/><path d="M27 48a5 5 0 0110 0" stroke="#2F80D0"/></g></symbol>
 <symbol id="a-listen" viewBox="0 0 64 64"><path d="M12 40V30a20 20 0 0140 0v10" fill="none" stroke="#6A3FB5" stroke-width="6" stroke-linecap="round"/><rect x="7" y="34" width="13" height="22" rx="6" fill="#9B72DD"/><rect x="44" y="34" width="13" height="22" rx="6" fill="#9B72DD"/></symbol>
 <symbol id="a-write" viewBox="0 0 64 64"><path d="M10 54l5-16L43 10l11 11-28 28z" fill="#FFB020" stroke="#8A5A00" stroke-width="2.5" stroke-linejoin="round"/><path d="M37 16l11 11" stroke="#8A5A00" stroke-width="2.5"/><path d="M10 54l5-16 11 11z" fill="#F6D9A8"/><path d="M34 56h22" stroke="#B84A00" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="a-ear" viewBox="0 0 64 64"><path d="M20 26a15 15 0 0130 0c0 9-8 11-9 18-1 8-6 13-13 12-6-1-9-6-8-10" fill="#FFC9A3" stroke="#B5653B" stroke-width="4" stroke-linecap="round"/><path d="M29 27a7 7 0 0112 2c0 5-7 5-7 11" fill="none" stroke="#B5653B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-eye" viewBox="0 0 64 64"><path d="M5 32q27-30 54 0-27 30-54 0z" fill="#fff" stroke="#1F2A44" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#2F80D0"/><circle cx="32" cy="32" r="5" fill="#1F2A44"/><circle cx="36" cy="28" r="3" fill="#fff"/></symbol>
+<symbol id="a-link" viewBox="0 0 64 64"><path d="M27 37l10-10" fill="none" stroke="#5A60BD" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 28l-7 7a9 9 0 0013 13l7-7" fill="none" stroke="#2F80D0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 36l7-7a9 9 0 00-13-13l-7 7" fill="none" stroke="#E5487A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-cards" viewBox="0 0 64 64"><rect x="10" y="12" width="28" height="38" rx="6" fill="#9B72DD" transform="rotate(-10 24 31)"/><rect x="26" y="16" width="28" height="38" rx="6" fill="#FFB020" transform="rotate(8 40 35)"/><text x="40" y="43" font-family="Arial" font-weight="700" font-size="24" fill="#fff" text-anchor="middle">?</text></symbol>
+<symbol id="a-shuffle" viewBox="0 0 64 64"><path d="M8 20h10c14 0 14 24 28 24h8" fill="none" stroke="#2F80D0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 44h10c14 0 14-24 28-24h8" fill="none" stroke="#E5487A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 12l8 8-8 8" fill="none" stroke="#E5487A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 36l8 8-8 8" fill="none" stroke="#2F80D0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-gap" viewBox="0 0 64 64"><rect x="4" y="18" width="17" height="24" rx="4" fill="#2F80D0"/><rect x="43" y="18" width="17" height="24" rx="4" fill="#3FA653"/><rect x="23.5" y="18" width="17" height="24" rx="4" fill="#fff" stroke="#B86E00" stroke-width="3" stroke-dasharray="5 4"/><text x="12.5" y="36" font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle">a</text><text x="51.5" y="36" font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle">c</text><text x="32" y="36" font-family="Arial" font-weight="700" font-size="18" fill="#B86E00" text-anchor="middle">?</text><path d="M8 52h48" fill="none" stroke="#FFB020" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-mic" viewBox="0 0 64 64"><rect x="22" y="6" width="20" height="34" rx="10" fill="#E8473F"/><path d="M14 30a18 18 0 0036 0M32 48v9M22 57h20" fill="none" stroke="#1F2A44" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-question" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#FFB020"/><path d="M23 24a9 9 0 0118 1c0 7-9 7-9 15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="50" r="4.5" fill="#fff"/></symbol>
+<symbol id="a-speak" viewBox="0 0 64 64"><circle cx="22" cy="26" r="14" fill="#FFC9A3"/><path d="M6 56c2-22 30-22 32 0z" fill="#2F80D0"/><circle cx="26" cy="24" r="2.5" fill="#1F2A44"/><path d="M44 18q7 8 0 17M52 11q13 15 0 31" fill="none" stroke="#E5487A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-speaker" viewBox="0 0 64 64"><path d="M8 23h11l15-13v44L19 41H8z" fill="#2F80D0" stroke="#0D4486" stroke-width="3" stroke-linejoin="round"/><path d="M42 23q7 9 0 18M50 15q14 17 0 34" fill="none" stroke="#FFB020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-case" viewBox="0 0 64 64"><text x="21" y="49" font-family="Arial" font-weight="700" font-size="44" fill="#E5487A" text-anchor="middle">A</text><text x="48" y="49" font-family="Arial" font-weight="700" font-size="36" fill="#2F80D0" text-anchor="middle">a</text></symbol>
+<symbol id="a-picture" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="7" fill="#BFE0FF" stroke="#8A5A00" stroke-width="4"/><circle cx="21" cy="24" r="6" fill="#FFB020"/><path d="M10 50l16-18 10 11 8-8 12 15z" fill="#3FA653"/></symbol>
+<symbol id="a-blocks" viewBox="0 0 64 64"><rect x="6" y="34" width="24" height="24" rx="4" fill="#E8473F"/><rect x="34" y="34" width="24" height="24" rx="4" fill="#2F80D0"/><rect x="20" y="8" width="24" height="24" rx="4" fill="#3FA653"/><text x="32" y="26" font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle">c</text><text x="18" y="52" font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle">a</text><text x="46" y="52" font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle">t</text></symbol>
+<symbol id="a-music" viewBox="0 0 64 64"><path d="M24 46V14l28-6v32" fill="none" stroke="#8B5CC7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="17" cy="47" rx="10" ry="8" fill="#8B5CC7"/><ellipse cx="45" cy="41" rx="10" ry="8" fill="#8B5CC7"/></symbol>
+<symbol id="a-arrow" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#3FA653"/><path d="M17 32h29M34 19l13 13-13 13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-brain" viewBox="0 0 64 64"><path d="M30 10c-8-4-17 1-16 9-8 2-9 13-2 17-3 9 6 17 14 13 2 6 14 6 18 0 9 2 15-7 11-14 7-5 5-16-3-17 0-9-13-13-22-8z" fill="#FF9FBA" stroke="#B23A63" stroke-width="3" stroke-linejoin="round"/><path d="M32 14v38M32 24q-9 0-9 8M32 34q10 0 10-8" fill="none" stroke="#B23A63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-search" viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE0FF" stroke="#1F2A44" stroke-width="5"/><path d="M41 41l15 15" fill="none" stroke="#B86E00" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 24q3-8 11-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-plate" viewBox="0 0 64 64"><circle cx="32" cy="32" r="21" fill="#fff" stroke="#8B8FC4" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#FFB020"/><path d="M5 10v12q0 6 4 6v26M59 10c-7 4-7 20 0 20v24" fill="none" stroke="#1F2A44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-pan" viewBox="0 0 64 64"><circle cx="27" cy="34" r="22" fill="#4A5575"/><circle cx="27" cy="34" r="16" fill="#1F2A44"/><ellipse cx="27" cy="34" rx="12" ry="10" fill="#fff"/><circle cx="28" cy="34" r="5" fill="#FFB020"/><rect x="46" y="30" width="17" height="8" rx="4" fill="#B5653B"/></symbol>
+<symbol id="a-chat" viewBox="0 0 64 64"><path d="M6 10h36a6 6 0 016 6v16a6 6 0 01-6 6H22l-12 10V38H6z" fill="#2F80D0"/><path d="M30 42h20l8 8v-8h2V26h-8v8a10 10 0 01-10 10z" fill="#FFB020"/><g fill="#fff"><circle cx="16" cy="24" r="3"/><circle cx="26" cy="24" r="3"/><circle cx="36" cy="24" r="3"/></g></symbol>
 </defs></svg>
 <div class="topbar"><div id="navslot"></div><div class="exitrow" id="exitrow"></div></div>
 <div class="top">
@@ -484,7 +581,10 @@ const syncExit=()=>{const r=$('#exitrow');if(!r)return;const on=!!S.name&&!!main
   if(on&&!r.firstChild)r.append(el('button',{class:'btn ghost',onclick:()=>{if(confirm(S.guest?'בטוחים שרוצים לצאת? ההתקדמות של אורח לא נשמרת.':'בטוחים שרוצים לצאת?'))logout()}},ico('exit'),' יציאה'));
   else if(!on&&r.firstChild)r.replaceChildren()};
 new MutationObserver(syncExit).observe(main,{childList:true});
+const PICS={'🎧':'listen','👂':'ear','👀':'eye','🔗':'link','🃏':'cards','🔀':'shuffle','🔡':'gap','✍️':'write','✏️':'write','🎤':'mic','❓':'question','🗣️':'speak','🔊':'speaker',
+  '🔠':'case','🖼️':'picture','🧱':'blocks','🎵':'music','➡️':'arrow','🧩':'puzzle','📘':'book','📖':'book','📚':'book','🧠':'brain','🔤':'abc','🕵️':'search','📝':'test','🍽️':'plate','🍳':'pan','💬':'chat','🍎':'apple','🌈':'rainbow'};
 function decorate(){
+  main.querySelectorAll('.tile-btn .ic:not([data-art])').forEach(i=>{const n=PICS[i.textContent.trim()];i.dataset.art=n||'planet';if(n)i.replaceChildren(art(n))});
   main.querySelectorAll('.grid:not(.cards)').forEach(g=>{if(g.querySelector('.tile-btn .st'))g.classList.add('cards')});
   main.querySelectorAll('.prog:not(.withbar)').forEach(p=>{
     const m=p.textContent.match(/^(\d+) \/ (\d+)$/);if(!m)return;
@@ -1222,7 +1322,7 @@ function runAssembly(c,items,done){
     ansBox.addEventListener('drop',e=>{e.preventDefault();const k=+e.dataTransfer.getData('text/plain');const t=tiles.find(t=>t.k===k);if(t&&!ans.includes(t)){ans.push(t);draw();check()}});
     const draw=()=>{
       ansBox.replaceChildren(...ans.map(t=>el('button',{class:'ltr w in',type:'button',onclick:()=>{ans=ans.filter(a=>a!==t);draw()}},t.w)));
-      if(!ans.length)ansBox.append(el('span',{style:'color:#9aa3bb;font-family:Rubik',dir:'rtl'},'גררו או לחצו על המילים כדי לבנות את המשפט'));
+      if(!ans.length)ansBox.append(el('span',{style:'color:#5B6684;font-family:Rubik',dir:'rtl'},'גררו או לחצו על המילים כדי לבנות את המשפט'));
       pool.replaceChildren(...tiles.filter(t=>!ans.includes(t)).map(t=>{const b=el('button',{class:'ltr w',type:'button',draggable:'true',onclick:()=>{ans.push(t);draw();check()}},t.w);b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',String(t.k)));return b}));
     };
     const check=()=>{
