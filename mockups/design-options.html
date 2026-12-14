@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>יולי – שלושה כיווני עיצוב (מוקאפ)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E9E7E2;color:#1F2A44;font-family:'Rubik','Segoe UI','Arial Hebrew',Arial,sans-serif;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #1F2A44;outline-offset:2px}
+.en{font-family:'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;direction:ltr;unicode-bidi:isolate}
+header{max-width:820px;margin:0 auto;padding:18px 16px 6px;text-align:center}
+h1{font-size:22px;margin:0 0 10px}
+.seg{display:inline-flex;gap:4px;background:#fff;border-radius:999px;padding:4px;margin:4px;flex-wrap:wrap;justify-content:center}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;font-weight:600}
+.seg button[aria-pressed=true]{background:#1F2A44;color:#fff}
+#desc{margin:6px auto 0;max-width:620px;font-size:15px;color:#4A5575;min-height:42px}
+main{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;padding:14px 10px 40px}
+figure{margin:0;width:360px;max-width:100%}
+figcaption{text-align:center;font-weight:600;margin-bottom:8px}
+.phone{height:720px;border-radius:34px;border:8px solid #1F2A44;overflow:hidden auto;position:relative;scrollbar-width:none}
+.pad{padding:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:700;background:#fff;min-height:36px}
+.chip svg{width:20px;height:20px}
+.icbtn{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center}
+.icbtn svg{width:22px;height:22px}
+.art{display:block;flex:none}
+.bar{height:12px;border-radius:99px;background:#E6E3DA;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;border-radius:99px;background:#2E9E55;transition:width .5s}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.opts.words{grid-template-columns:1fr}
+.fb{min-height:52px;margin-top:14px;text-align:center;font-weight:700;font-size:18px;border-radius:16px;padding:12px}
+.fb.good{background:#DCF5E0;color:#14532D}
+.fb.again{background:#FFF0D6;color:#7A4A00}
+.owl{display:block;flex:none}
+.owl.happy{animation:jump .6s 2}
+.owl.again{animation:tilt .7s}
+@keyframes jump{50%{transform:translateY(-10px)}}
+@keyframes tilt{40%{transform:rotate(-12deg)}}
+.fly{position:absolute;z-index:9;width:44px;height:44px;pointer-events:none;transition:transform .7s cubic-bezier(.4,-.2,.3,1),opacity .7s}
+.bounce{animation:jump .5s}
+.wig{animation:tilt .5s}
+
+/* ---- A: soft and airy ---- */
+.A{background:#FAF7F2}
+.A .card{background:#fff;border-radius:24px;box-shadow:0 8px 24px rgba(60,50,30,.08)}
+.A .icbtn,.A .chip{box-shadow:0 3px 10px rgba(60,50,30,.1)}
+.A .hello{font-size:24px;font-weight:700}
+.A .next{padding:18px;margin:16px 0}
+.A .primary{display:block;width:100%;min-height:54px;border-radius:999px;background:#1565C0;color:#fff;font-weight:700;font-size:19px;margin-top:14px}
+.A .topic{display:flex;align-items:center;gap:14px;padding:14px;margin-top:12px;width:100%;text-align:right}
+.A .topic b{display:block;font-size:19px}
+.A .topic small{color:#5B6684}
+.A .opt{min-height:92px;border-radius:22px;background:#fff;box-shadow:0 6px 18px rgba(60,50,30,.1);font-size:30px;font-weight:600}
+.A .words .opt{min-height:60px;font-size:22px}
+.A .listen{display:inline-flex;gap:8px;align-items:center;min-height:56px;padding:0 24px;border-radius:999px;background:#FFC24A;font-weight:700;font-size:19px}
+
+/* ---- B: learning path ---- */
+.B{background:#EAF6FF}
+.B .next{position:sticky;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:14px 16px;box-shadow:0 -6px 20px rgba(20,60,110,.12)}
+.B .primary{display:block;width:100%;min-height:54px;border-radius:18px;background:#1E7B34;color:#fff;font-weight:700;font-size:19px;border-bottom:5px solid #14532D;margin-top:10px}
+.B .path{position:relative;height:480px;margin-top:8px}
+.B .path svg.line{position:absolute;inset:0;width:100%;height:100%}
+.B .node{position:absolute;width:74px;height:74px;margin:-37px;border-radius:50%;display:grid;place-items:center;background:#fff;border:5px solid #fff;box-shadow:0 6px 0 #B9D7EE}
+.B .node.done{background:#2E9E55;box-shadow:0 6px 0 #1B6B38}
+.B .node.now{width:92px;height:92px;margin:-46px;background:#FFB020;box-shadow:0 0 0 9px rgba(255,176,32,.3),0 6px 0 #C98300}
+.B .node.lock{background:#D5E4F0;box-shadow:0 6px 0 #B9CCDC}
+.B .node svg{width:36px;height:36px}
+.B .lbl{position:absolute;transform:translate(-50%,0);font-weight:700;font-size:14px;white-space:nowrap;background:#fff;border-radius:999px;padding:2px 10px}
+.B .opt{min-height:88px;border-radius:20px;background:#fff;border:3px solid #B9D7EE;border-bottom-width:7px;font-size:30px;font-weight:600}
+.B .words .opt{min-height:58px;font-size:22px}
+.B .listen{width:96px;height:96px;border-radius:50%;background:#1565C0;display:grid;place-items:center;margin:0 auto;border-bottom:6px solid #0D4486}
+.B .listen svg{width:44px;height:44px}
+.B .speech{background:#fff;border-radius:20px;padding:12px 16px;font-weight:700;font-size:19px;flex:1}
+
+/* ---- C: illustrated world ---- */
+.C{background:#2B2F6B;color:#fff}
+.C .chip,.C .icbtn{color:#1F2A44}
+.C .scene{position:relative;height:210px}
+.C .scene>svg:not(.owl){position:absolute;inset:0;width:100%;height:100%}
+.C .scene .owl{position:absolute;bottom:26px;right:22px}
+.C .bubble{position:absolute;top:18px;left:18px;right:96px;background:#fff;color:#1F2A44;border-radius:20px;padding:12px 14px;font-weight:700;font-size:18px}
+.C .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}
+.C .tile{border-radius:26px;min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#1F2A44;font-weight:700;font-size:19px;border-bottom:7px solid rgba(0,0,0,.22)}
+.C .tile small{font-weight:600;font-size:13px}
+.C .opt{min-height:96px;border-radius:50% 50% 46% 46%;background:#fff;color:#1F2A44;font-size:30px;font-weight:700;border-bottom:8px solid #C9CBEA}
+.C .words .opt{min-height:60px;border-radius:999px;font-size:22px}
+.C .listen{display:inline-flex;gap:8px;align-items:center;min-height:58px;padding:0 26px;border-radius:999px;background:#FFB020;color:#1F2A44;font-weight:700;font-size:20px;border-bottom:6px solid #C98300}
+.C .bar{background:rgba(255,255,255,.25)}
+.C .bar i{background:#FFC933}
+.opt.ok,.C .opt.ok,.B .opt.ok{background:#BDEBC8;border-color:#1E7B34}
+.opt.bad,.C .opt.bad,.B .opt.bad{background:#FFE0B8;border-color:#B86E00;opacity:.7}
+
+/* ---- older children: calmer, denser ---- */
+.senior .A,.senior.A{background:#F4F5F7}
+.senior .opt{min-height:60px}
+.senior.B{background:#EEF1F6}
+.senior.C{background:#161B33}
+.senior .hello{font-size:21px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>יולי – שלושה כיווני עיצוב</h1>
+  <div class="seg" id="dirs" role="group" aria-label="כיוון עיצוב"></div>
+  <div class="seg" id="ages" role="group" aria-label="גיל"></div>
+  <p id="desc"></p>
+</header>
+<main>
+  <figure><figcaption>מסך הבית</figcaption><div class="phone" id="home"></div></figure>
+  <figure><figcaption>מסך חידון (אפשר ללחוץ על תשובות)</figcaption><div class="phone" id="quiz"></div></figure>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5-5.9-3.3-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC933" stroke="#B57F00" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="flame" viewBox="0 0 24 24"><path d="M12 2c1 4 7 6 7 12a7 7 0 01-14 0c0-3 2-5 3-6 0 2 1 3 2 3 1-3 0-6 2-9z" fill="#FF7A2F"/><path d="M12 12c2 2 3 3 3 5a3 3 0 01-6 0c0-2 2-3 3-5z" fill="#FFD166"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="#1F2A44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><g fill="none" stroke="#1F2A44" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/></g></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9q3 3 0 6M18.5 6.5q6 5.500 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 13l4 4 10-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3" fill="#7A93AB"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="#7A93AB" stroke-width="2.6"/></symbol>
+    <symbol id="abc" viewBox="0 0 64 64"><rect x="4" y="30" width="27" height="27" rx="6" fill="#E5487A"/><rect x="33" y="30" width="27" height="27" rx="6" fill="#2F80D0"/><rect x="18" y="4" width="27" height="27" rx="6" fill="#FFB020" transform="rotate(-7 31 17)"/><g font-family="Arial" font-weight="700" font-size="18" fill="#fff" text-anchor="middle"><text x="31.500" y="24">A</text><text x="17.500" y="50">B</text><text x="46.500" y="50">C</text></g></symbol>
+    <symbol id="words" viewBox="0 0 64 64"><path d="M32 20c-2-6-20-8-22 8-2 16 10 30 17 28 3-1 7-1 10 0 7 2 19-12 17-28-2-16-20-14-22-8z" fill="#E8473F"/><path d="M32 20q0-10 6-14" stroke="#7A4A25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M38 12q10-8 16-2-8 9-16 2z" fill="#3FA653"/><ellipse cx="21" cy="30" rx="4" ry="7" fill="#fff" opacity=".45"/></symbol>
+    <symbol id="build" viewBox="0 0 64 64"><path d="M8 22h14c-4-10 12-10 8 0h14v14c10-4 10 12 0 8v12H30c4-9-12-9-8 0H8V42c9 4 9-12 0-8z" fill="#3FA653" stroke="#1B6B38" stroke-width="2.500" stroke-linejoin="round"/></symbol>
+    <symbol id="story" viewBox="0 0 64 64"><path d="M32 14C22 6 10 8 6 11v40c6-4 18-3 26 4 8-7 20-8 26-4V11c-4-3-16-5-26 3z" fill="#8B5CC7"/><path d="M32 17c-8-6-17-6-22-4v32c7-2 15-1 22 4 7-5 15-6 22-4V13c-5-2-14-2-22 4z" fill="#FFF7E8"/><path d="M32 17v32M15 22h11M15 30h11M38 22h11M38 30h11" stroke="#8B5CC7" stroke-width="2.500" stroke-linecap="round" fill="none"/></symbol>
+  </defs>
+</svg>
+
+<script>
+const $=s=>document.querySelector(s);
+const use=(id,size,cls='art')=>`<svg class="${cls}" width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+/* Yuli, the site's own owl, with moods */
+function owl(size,mood=''){
+  const eyes=mood==='happy'
+    ?'<path d="M34 58q9-12 18 0M68 58q9-12 18 0" stroke="#1F2A44" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    :'<circle cx="45" cy="57" r="8" fill="#1F2A44"/><circle cx="75" cy="57" r="8" fill="#1F2A44"/><circle cx="48" cy="54" r="2.5" fill="#fff"/><circle cx="78" cy="54" r="2.5" fill="#fff"/>';
+  const up=mood==='happy';
+  return `<svg class="owl ${mood}" width="${size}" height="${size*1.03}" viewBox="0 0 120 124" role="img" aria-label="יולי הינשוף">
+  <polygon points="26,40 30,10 54,30" fill="#F29A00"/><polygon points="94,40 90,10 66,30" fill="#F29A00"/>
+  <ellipse cx="60" cy="74" rx="42" ry="44" fill="#FFB020"/><ellipse cx="60" cy="88" rx="26" ry="27" fill="#FFE3A3"/>
+  <circle cx="43" cy="56" r="17" fill="#fff" stroke="#1F2A44" stroke-width="3"/><circle cx="77" cy="56" r="17" fill="#fff" stroke="#1F2A44" stroke-width="3"/>${eyes}
+  <polygon points="52,68 68,68 60,82" fill="#FF6B6B" stroke="#1F2A44" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="14" cy="${up?62:82}" rx="9" ry="24" fill="#F29A00" transform="rotate(${up?48:10} 14 ${up?62:82})"/><ellipse cx="106" cy="${up?62:82}" rx="9" ry="24" fill="#F29A00" transform="rotate(${up?-48:-10} 106 ${up?62:82})"/>
+  <path d="M46 118l-4 5M74 118l4 5" stroke="#FF6B6B" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
+
+const AGES={
+  junior:{label:'כיתות א׳–ב׳',hi:'היי נועה!',next:'אותיות K L M N O',step:'תחנה 3 מתוך 5',
+    topics:[['abc','אותיות','שומעים ואומרים','#FFD0DF'],['words','מילים','תמונות וקולות','#BFE0FF'],['build','בונים מילים','אות אחרי אות','#C9EBB4'],['story','סיפורים','מקשיבים יחד','#E3D2F7']],
+    q:'איזו אות שמעתם?',opts:['B','A','E'],right:1,words:false},
+  senior:{label:'כיתות ה׳–ו׳',hi:'שלום, נועה',next:'At the Restaurant',step:'סיפור 2 מתוך 6',
+    topics:[['words','אוצר מילים','מקבץ 4','#BFE0FF'],['build','דקדוק','Present Simple','#C9EBB4'],['story','סיפורים','קריאה והבנה','#E3D2F7'],['abc','כתיבה','איות ומשפטים','#FFD0DF']],
+    q:'מה פירוש המילה library?',opts:['ספרייה','חנות ספרים','מעבדה'],right:0,words:true}
+};
+const DESC={
+  A:'רך ואוורירי: בלי מסגרות שחורות, צללים עדינים, פעולה ראשית אחת, איורים במקום אימוג׳י.',
+  B:'מסלול למידה: מפת תחנות, "ממשיכים מכאן", כוכבים ורצף ימים.',
+  C:'עולם מאויר: סצנה עם יולי, אריחים גדולים ואיור לכל נושא.'
+};
+let dir='A',age='junior',stars=12,done=2;
+
+const stars_chip=()=>`<span class="chip" data-stars>${use('star',20)}<b>${stars}</b></span>`;
+const streak=()=>`<span class="chip">${use('flame',20)} 3 ימים</span>`;
+
+const HOME={
+  A:a=>`<div class="pad">
+    <div class="row"><span class="icbtn">${use('user',22)}</span><span class="row">${streak()}${stars_chip()}</span></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-start">${owl(68)}<div><div class="hello">${a.hi}</div><div style="color:#5B6684">ממשיכים מאיפה שעצרתם?</div></div></div>
+    <div class="card next"><div class="row">${use(a.topics[0][0],56)}<div style="flex:1"><b style="font-size:19px"><bdi>${a.next}</bdi></b><div style="color:#5B6684">${a.step}</div></div></div>
+      <div class="row" style="margin-top:12px"><span class="bar"><i style="width:40%"></i></span></div><button class="primary">ממשיכים ←</button></div>
+    ${a.topics.slice(1).map(t=>`<button class="card topic">${use(t[0],48)}<span><b>${t[1]}</b><small><bdi>${t[2]}</bdi></small></span></button>`).join('')}
+  </div>`,
+  B:a=>{
+    const pts=[[270,45],[170,110],[90,190],[190,265],[270,335],[140,400]];
+    const kinds=['done','done','now','lock','lock','lock'];
+    const names=age==='junior'?['ABC','FGHIJ','KLMNO','PQRST','UVWXYZ','cat · dog']:['מילים','משפטים','מסעדה','מטבח','דקדוק','מבחן'];
+    const icon=k=>k==='done'?use('check',36):k==='now'?use('story',44):use('lock',36);
+    return `<div class="pad" style="padding-bottom:0"><div class="row"><span class="icbtn">${use('user',22)}</span><span class="row">${streak()}${stars_chip()}</span></div>
+    <div class="path"><svg class="line" viewBox="0 0 328 480" preserveAspectRatio="none"><path d="M270 45C270 85 170 70 170 110S90 150 90 190S190 225 190 265S270 300 270 335S140 365 140 400" fill="none" stroke="#B9D7EE" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 20"/></svg>
+      ${pts.map((p,i)=>`<button class="node ${kinds[i]}" style="left:${p[0]/3.28}%;top:${p[1]}px" aria-label="${names[i]}">${icon(kinds[i])}</button><span class="lbl" style="left:${p[0]/3.28}%;top:${p[1]+(kinds[i]==='now'?54:44)}px"><bdi>${names[i]}</bdi></span>`).join('')}
+      <div style="position:absolute;left:66%;top:160px">${owl(76)}</div>
+    </div></div>
+    <div class="next"><b><bdi>${a.next}</bdi></b><div style="color:#5B6684">${a.step}</div><button class="primary">ממשיכים ←</button></div>`;
+  },
+  C:a=>`<div class="scene">
+      <svg viewBox="0 0 344 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g fill="#FFF3B0"><circle cx="30" cy="30" r="2.5"/><circle cx="120" cy="110" r="2"/><circle cx="220" cy="120" r="2.5"/><circle cx="310" cy="24" r="2"/><circle cx="60" cy="130" r="1.8"/></g>
+        <circle cx="46" cy="126" r="24" fill="#FFE9A8"/><circle cx="56" cy="118" r="22" fill="${age==='junior'?'#2B2F6B':'#161B33'}"/>
+        <path d="M0 182q80-46 170-12t174-18v58H0z" fill="#454A9C"/><path d="M0 200q100-30 190-4t154-10v24H0z" fill="#5A60BD"/>
+      </svg>
+      <div class="bubble">${a.hi} לאן טסים היום?</div>${owl(84)}
+    </div>
+    <div class="row" style="padding:0 16px 12px">${stars_chip()}${streak()}<span class="icbtn">${use('user',22)}</span></div>
+    <div class="tiles">${a.topics.map(t=>`<button class="tile" style="background:${t[3]}">${use(t[0],78)}<span>${t[1]}</span><small><bdi>${t[2]}</bdi></small></button>`).join('')}</div>`
+};
+
+function quizHtml(a){
+  const opts=`<div class="opts ${a.words?'words':''}">${a.opts.map((o,i)=>`<button class="opt ${a.words?'':'en'}" data-i="${i}">${o}</button>`).join('')}</div><div class="fb" role="status"></div>`;
+  const prog=`<span class="bar"><i data-prog style="width:${done*20}%"></i></span>`;
+  const top=`<div class="row"><button class="icbtn" aria-label="חזרה">${use('back',22)}</button>${prog}${stars_chip()}</div>`;
+  const snd=`${use('sound',26)}`;
+  if(dir==='A')return `<div class="pad">${top}
+    <div class="card" style="text-align:center;padding:22px;margin-top:20px"><div data-owl="96" style="display:flex;justify-content:center">${owl(96)}</div>
+    <div style="font-size:21px;font-weight:700;margin:10px 0 14px"><bdi>${a.q}</bdi></div><button class="listen">${snd} שמעו</button></div>${opts}</div>`;
+  if(dir==='B')return `<div class="pad">${top}
+    <div class="row" style="margin:24px 0"><span data-owl="78">${owl(78)}</span><div class="speech"><bdi>${a.q}</bdi></div></div>
+    <button class="listen" style="color:#fff" aria-label="שמעו">${use('sound',44)}</button>${opts}</div>`;
+  return `<div class="pad">${top}</div><div class="scene" style="height:230px">
+      <svg viewBox="0 0 344 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="290" cy="46" r="26" fill="#FF8FA8"/><ellipse cx="290" cy="46" rx="44" ry="9" fill="none" stroke="#FFD0DF" stroke-width="4"/><g fill="#FFF3B0"><circle cx="40" cy="40" r="2.5"/><circle cx="150" cy="18" r="2"/><circle cx="30" cy="150" r="2"/></g><path d="M0 200q90-44 180-8t164-16v54H0z" fill="#454A9C"/></svg>
+      <div class="bubble" style="right:130px"><bdi>${a.q}</bdi></div><div data-owl="104" style="position:absolute;bottom:20px;right:20px;width:104px;height:108px">${owl(104).replace('class="owl ','style="position:static" class="owl ')}</div></div>
+    <div class="pad"><div style="text-align:center"><button class="listen">${snd} שמעו</button></div>${opts}</div>`;
+}
+
+function setMood(mood){
+  const box=$('#quiz [data-owl]');if(!box)return;
+  const size=+box.dataset.owl;
+  box.innerHTML=owl(size,mood);
+  const o=box.querySelector('.owl');o.style.position='static';
+}
+function flyStar(from){
+  const phone=$('#quiz'),to=phone.querySelector('[data-stars]');
+  const p=phone.getBoundingClientRect(),f=from.getBoundingClientRect(),t=to.getBoundingClientRect();
+  const s=document.createElement('div');s.className='fly';s.innerHTML=use('star',44);
+  s.style.left=f.left-p.left+f.width/2-30+'px';s.style.top=f.top-p.top+phone.scrollTop+'px';
+  phone.append(s);s.getBoundingClientRect();
+  s.style.transform=`translate(${t.left-f.left-f.width/2+22}px,${t.top-f.top}px) scale(.5)`;s.style.opacity='.6';
+  setTimeout(()=>{s.remove();stars++;to.querySelector('b').textContent=stars;to.classList.add('bounce')},720);
+}
+function wire(){
+  const a=AGES[age];let locked=false;
+  $('#quiz .listen').onclick=e=>{const b=e.currentTarget;b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig')};
+  $('#quiz [aria-label="חזרה"]').onclick=()=>draw();
+  document.querySelectorAll('#quiz .opt').forEach(b=>b.onclick=()=>{
+    if(locked)return;
+    const fb=$('#quiz .fb');
+    if(+b.dataset.i===a.right){
+      locked=true;b.classList.add('ok');fb.className='fb good';fb.textContent='Great! · כל הכבוד';setMood('happy');flyStar(b);
+      done=Math.min(5,done+1);$('#quiz [data-prog]').style.width=done*20+'%';
+      setTimeout(()=>{if(done>=5)done=2;draw(true)},2200);
+    }else{b.classList.add('bad');fb.className='fb again';fb.textContent='כמעט! נסו שוב';setMood('again')}
+  });
+}
+function draw(quizOnly){
+  const a=AGES[age],cls='phone '+dir+(age==='senior'?' senior':'');
+  if(!quizOnly){$('#home').className=cls;$('#home').innerHTML=HOME[dir](a);$('#home').scrollTop=0}
+  $('#quiz').className=cls;$('#quiz').innerHTML=quizHtml(a);
+  $('#desc').textContent=DESC[dir];
+  document.querySelectorAll('#dirs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===dir));
+  document.querySelectorAll('#ages button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===age));
+  wire();
+}
+function seg(id,items,set){
+  items.forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=t;b.onclick=()=>{set(k);done=2;draw()};$(id).append(b)});
+}
+const fromHash=location.hash.slice(1).split('-');
+if(HOME[fromHash[0]])dir=fromHash[0];
+if(AGES[fromHash[1]])age=fromHash[1];
+seg('#dirs',[['A','א. רך ואוורירי'],['B','ב. מסלול למידה'],['C','ג. עולם מאויר']],k=>dir=k);
+seg('#ages',[['junior',AGES.junior.label],['senior',AGES.senior.label]],k=>age=k);
+draw();
+</script>
+</body>
+</html>
