@@ -340,17 +340,26 @@ function stopSpeech(){
 let AUDIO={normal:{},slow:{}};
 const audioReady=fetch('content/audio/index.json').then(r=>r.ok?r.json():null).then(j=>{if(j)AUDIO=j}).catch(()=>{});
 const player=new Audio();
+let voiceDone=null;
+function settleVoice(){const f=voiceDone;voiceDone=null;if(f)f()}
+// wait for the reading to end (and at least `min` ms) before moving on
+const afterVoice=(voice,fn,min=900)=>Promise.all([Promise.race([voice,new Promise(r=>setTimeout(r,12000))]),new Promise(r=>setTimeout(r,min))]).then(fn);
+player.addEventListener('ended',settleVoice);
+player.addEventListener('error',settleVoice);
 function speak(text,rate=.85){
   stopVoice();
   const slow=rate<.7&&AUDIO.slow[text];             // a recording made slowly, if there is one
   const file=slow||AUDIO.normal[text];
-  if(!file)return;
+  if(!file)return Promise.resolve();
   owlTalk(text);
   player.src='content/audio/'+file;
   player.defaultPlaybackRate=player.playbackRate=!slow&&rate<.7?.8:1;   // otherwise slow down the playback (loading a new file resets playbackRate)
-  player.play().catch(()=>{});
+  return new Promise(done=>{
+    voiceDone=done;
+    player.play().catch(()=>{if(voiceDone===done)settleVoice()});
+  });
 }
-function stopVoice(){player.pause()}
+function stopVoice(){player.pause();settleVoice()}
 function say(he,en){
   const b=$('#bubble');b.replaceChildren();
   if(he)b.append(el('div',{html:he,dir:'auto'}));
@@ -396,7 +405,7 @@ function decorate(){
 new MutationObserver(decorate).observe(main,{childList:true,subtree:true});
 function view(...nodes){stopSpeech();document.body.classList.toggle('kid',isKid());main.replaceChildren(...nodes.filter(Boolean));window.scrollTo(0,0)}
 // No title in the bar: the owl's bubble names each screen.
-function navBar(_title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost',onclick:back},'→ חזרה'):el('span'),el('span'),extra||el('span'))}
+function navBar(_title,back,extra){return el('div',{class:'nav'},back?el('button',{class:'btn ghost','data-back':'',onclick:back},'→ חזרה'):el('span'),el('span'),extra||el('span'))}
 
 /* ---------- DATA: 200 words, 20 chunks x 10 ---------- */
 const CH=[
@@ -459,13 +468,12 @@ function runQuiz(c,qs,done){
     q.opts.forEach((o,k)=>{
       const b=el('button',{class:'opt'+(q.emoji?' emoji':''),dir:'ltr',type:'button',onclick:()=>{
         if(locked)return;
-        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great!';if(q.say)speak(q.say);setTimeout(()=>{if(!c.isConnected)return;i++;show()},900)}
+        if(k===q.a){locked=true;b.classList.add('ok');if(first)good++;fb.textContent='✅ Great!';afterVoice(q.say?speak(q.say):null,()=>{if(!c.isConnected)return;i++;show()})}
         else{if(first){const w=String(q.say||q.listen||'');if(w&&w.length<=40)missBuf.push(w)}first=false;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');fb.textContent='🙂 לא נורא, נסו שוב';if(q.hint)fb.append(bidiHint(q.hint));if(easy()){const h=q.say||q.listen;if(h&&String(h).length<=40)speak(String(h),.7)}}
       }},o);
       opts.append(b);
     });
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${qs.length}`),q.prompt,opts,fb);
-    if(q.listen)speak(q.listen,.8);
   };
   show();
 }
@@ -480,7 +488,6 @@ function stLearn(c,x){
       el('div',{class:'row'},
         i<x.words.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<x.words.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
-    speak(en,.75);
   };
   show();
 }
@@ -502,7 +509,7 @@ function stMatch(c,x){
     if(sel.id===w[0]){b.classList.add('done');sel.b.classList.add('done');sel.b.classList.remove('sel');sel=null;if(--left===0)setTimeout(()=>x.finish(miss<=1?3:miss<=4?2:1),600)}
     else{miss++;[b,sel.b].forEach(n=>{n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')});sel.b.classList.remove('sel');sel=null}
   }
-  c.replaceChildren(P('חברו כל מילה לתמונה שלה: לחצו על מילה ואז על התמונה'),el('div',{class:'tiles'},shuffle(ws).map(w=>mk(w,'w')),shuffle(ws).map(w=>mk(w,'e'))));
+  c.replaceChildren(P(x.he?'חברו בין כל מילה לפירוש שלה בעברית: לחצו על המילה באנגלית ואז על הפירוש':'חברו כל מילה לתמונה שלה: לחצו על מילה ואז על התמונה'),el('div',{class:'tiles'},shuffle(ws).map(w=>mk(w,'w')),shuffle(ws).map(w=>mk(w,'e'))));
 }
 function stMemory(c,x){
   const ws=shuffle(x.words).slice(0,6);let open=[],moves=0,left=6,lock=false;
@@ -541,7 +548,7 @@ function stScramble(c,x){
     };
     const check=()=>{
       if(ans.length!==tiles.length)return;
-      if(ans.map(t=>t.ch).join('')===en){fb.textContent='✅ '+en;speak(en);i++;setTimeout(()=>c.isConnected&&next(),1200)}
+      if(ans.map(t=>t.ch).join('')===en){fb.textContent='✅ '+en;i++;afterVoice(speak(en),()=>c.isConnected&&next(),1200)}
       else{errs++;fb.textContent='🙂 כמעט! נסו שוב';ansBox.classList.add('shake');setTimeout(()=>{ans=[];draw()},800)}
     };
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ws.length}`),P(`<span class="emo">${visH(em)}</span>${he}`),ansBox,pool,fb,el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>speak(en,.75)},'🔊 רמז: שמעו')));
@@ -569,7 +576,7 @@ function stCopy(c,x){
     const fb=el('div',{class:'fb'});
     const go=()=>{
       const v=inp.value.trim();if(!v)return;
-      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great!';speak(en);i++;setTimeout(()=>c.isConnected&&next(),1000)}
+      if(v.toLowerCase()===en.toLowerCase()){fb.textContent='✅ Great!';i++;afterVoice(speak(en),()=>c.isConnected&&next(),1000)}
       else{errs++;fb.textContent='🙂 בדקו שוב את האותיות';inp.select()}
     };
     inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
@@ -598,7 +605,6 @@ function stSay(c,x){
     }
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ws.length}`),P(`<span class="emo">${visH(em)}</span>${he}<div class="en" dir="ltr" style="font-size:${x.fs||46}px;font-weight:600;margin-top:6px">${en}</div>`),
       controls,extra||'',fb,el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>adv(false)},'דלגו')));
-    speak(en,.75);
   };
   next();
 }
@@ -849,7 +855,6 @@ function stLetMeet(c,x){
       el('div',{class:'row'},
         i<x.letters.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
-    speak(`${l[1]}. ${l[3]}`,.65);
   };
   show();
 }
@@ -870,7 +875,6 @@ function stLetSay(c,x){
       el('div',{class:'row'},
         i<x.letters.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<x.letters.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
-    speak(`${l[1]}. ${l[3]}`,.55);
   };
   show();
 }
@@ -918,7 +922,6 @@ function stSWread(c,x){
       el('div',{class:'row'},
         i<ws.length-1?el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'):null,
         i<ws.length-1?el('button',{class:'btn',onclick:()=>{i++;show()}},'הבאה ←'):x.doneBar(i>0?()=>{i--;show()}:null)));
-    speak(w[0],.55);
   };
   show();
 }
@@ -937,12 +940,12 @@ function stSWbuild(c,x){
       bank.replaceChildren(...pool.filter(t=>!got.includes(t)).map(t=>el('button',{class:'opt',type:'button',style:'min-width:64px;font-size:40px',onclick:()=>{
         got.push(t);speak(LNAME(t.ch),.6);draw();
         if(got.length===w[0].length){
-          if(got.map(g=>g.ch).join('')===w[0]){fb.textContent='✅ '+w[0];speak(w[0],.6);if(first)good++;i++;setTimeout(()=>c.isConnected&&show(),1300)}
+          if(got.map(g=>g.ch).join('')===w[0]){fb.textContent='✅ '+w[0];if(first)good++;i++;afterVoice(speak(w[0],.6),()=>c.isConnected&&show(),1300)}
           else{first=false;fb.textContent='🙂 כמעט! נסו שוב';setTimeout(()=>{got=[];draw()},700)}
         }}},t.ch)));
     };
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${ws.length}`),el('div',{class:'card'},el('div',{class:'emo'},vis(w[1])),el('div',{class:'he'},w[2]),el('button',{class:'btn sun',onclick:()=>speak(w[0],.6)},'🔊 שמעו')),slots,bank,fb,el('div',{class:'row'},el('button',{class:'btn ghost',onclick:()=>{got=[];draw()}},'🔄 מתחילים מחדש')));
-    draw();speak(w[0],.6);
+    draw();
   };
   show();
 }
@@ -1075,7 +1078,7 @@ function runAssembly(c,items,done){
     };
     const check=()=>{
       if(ans.length!==tiles.length)return;
-      if(ans.map(t=>t.w).join(' ')===it.s){fb.textContent='✅ '+it.s;speak(it.s);i++;setTimeout(()=>c.isConnected&&next(),1500)}
+      if(ans.map(t=>t.w).join(' ')===it.s){fb.textContent='✅ '+it.s;i++;afterVoice(speak(it.s),()=>c.isConnected&&next(),1500)}
       else{errs++;fb.textContent='🙂 כמעט! נסו לסדר מחדש';setTimeout(()=>{ans=[];draw()},900)}
     };
     c.replaceChildren(el('div',{class:'prog'},`${i+1} / ${items.length}`),P(`בנו את המשפט:<br><b>${it.he}</b>`),ansBox,pool,fb);
@@ -1089,7 +1092,7 @@ function runTalk(c,items,done,fin='Great talking with you!'){
   const inp=el('input',{type:'text',dir:'ltr',placeholder:'Type or speak in English…',autocomplete:'off'});
   const micSlot=el('span');
   const bub=(who,t)=>{log.append(el('div',{class:'b '+who,dir:'ltr'},t));log.scrollTop=log.scrollHeight};
-  const botSays=(t)=>{bub('bot',t);speak(t)};
+  const botSays=(t)=>{bub('bot',t)};   // read aloud only from the button
   const ask=()=>{
     if(i>=items.length){botSays(fin);return setTimeout(()=>done(good,items.length),1800)}
     tries=0;botSays(items[i].bot);
@@ -1383,7 +1386,6 @@ function unitWords(c,u,done){
         el('div',{style:'margin-bottom:12px'},enBlock(w.sentence,22)),el('button',{class:'btn',onclick:()=>speak(text)},'🔊 שמעו')),
       el('div',{class:'row'},el('button',{class:'btn ghost',disabled:i===0,onclick:()=>{i--;show()}},'→ הקודמת'),
         el('button',{class:'btn',onclick:()=>{if(i<u.items.length-1){i++;show()}else quiz()}},i<u.items.length-1?'הבאה ←':'לחידון ←')));
-    speak(text);
   };
   show();
 }
@@ -1439,10 +1441,12 @@ function newCards(bigCard){
 /* ---------- grades 3-6: where to start ---------- */
 function startChoice(){
   topic('');
+  const back=el('button',{class:'btn ghost',type:'button','data-back':'',onclick:levelPicker},'→ לבחירת כיתה');
   const choice=(ic,t,sub,go)=>el('button',{class:'big-card choice',type:'button',onclick:go},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sub)));
   view(el('div',{class:'hero'},
     choice('📘','מתחילים מההתחלה','ישר למסך הראשי',home),
-    choice('🧭','בואו נגלה מה אני כבר יודע','משחק קצר, בלי ציונים',placement)));
+    choice('🧭','בואו נגלה מה אני כבר יודע','משחק קצר, בלי ציונים',placement),
+    el('div',{class:'row'},back)));
   say('בואו נמצא מאיפה להתחיל!');
 }
 function placement(){
@@ -1471,6 +1475,23 @@ function placement(){
   };
   show();
 }
+
+/* ---------- the phone's back button works like the app's "back" button ---------- */
+// The site is one page, so without this "back" leaves it. A few spare history entries are kept (added on a tap,
+// because browsers ignore entries added by themselves), and each "back" presses the screen's own back button.
+const GUARDS=6;
+function addGuards(){
+  for(let n=(history.state&&history.state.yuli)||0;n<GUARDS;n++)history.pushState({yuli:n+1},'');
+}
+document.addEventListener('click',e=>{if(e.isTrusted)addGuards()},true);
+const backButton=()=>main.querySelector('[data-back]')||
+  [...main.querySelectorAll('button')].find(b=>b.textContent.trim()==='חזרה');
+window.addEventListener('popstate',e=>{
+  const b=backButton();
+  if(b){b.click();return}
+  // on the first screen there is nowhere to go back to inside the site: leave it
+  history.go(-(((e.state&&e.state.yuli)||0)+1));
+});
 
 (async()=>{
   // every visit starts at the sign-in screen: no automatic entry into the last account
