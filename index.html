@@ -979,7 +979,25 @@ function spot(sec){
   const at=S.spots[`${S.level}:${sec}`];
   if(at){const [t,...a]=at.split('.');return [t,a.map(x=>/^\d+$/.test(x)?+x:x)]}
   const l=S.last;
-  return l&&l.level===S.level&&(sec==='last'||secOf(l.t,l.a)===sec)?[l.t,l.a]:null;
+  if(l&&l.level===S.level&&(sec==='last'||secOf(l.t,l.a)===sec))return [l.t,l.a];
+  return sec==='last'?null:spotFromStars(sec);
+}
+// every station of a section, in the order of its menus
+function stationsOf(sec){
+  if(sec==='abc')return [...LGROUPS.flatMap((_,g)=>range(LST.length).map(i=>['L',[g,i]])),...range(ALLST.length).map(i=>['A',[i]]),...range(swStations().length).map(i=>['SW',[i]])];
+  if(sec==='basic')return range(wordLimit(S.level)).flatMap(c=>stationIds().map(si=>['W',[c,si]]));
+  if(sec==='gram')return range(G.length).filter(g=>!(S.level==='3'&&g===3)).flatMap(g=>range(GST.length).map(k=>['G',[g,k]]));
+  if(sec==='prac')return range(PST.length).map(k=>['P',[k]]);
+  const kind=Object.keys(SECTIONS).find(k=>SECTIONS[k].key===sec);
+  return range(units(kind).length).map(i=>['U',[kind,i]]);
+}
+// no saved place (practiced before places were saved): estimate it from the stars.
+// The furthest finished station; if nothing comes after it, the first unfinished one
+function spotFromStars(sec){
+  const all=stationsOf(sec),done=p=>S.stars[station(...p).key];
+  const far=all.filter(done).pop();
+  if(!far)return null;
+  return station(...far).next?far:all.find(p=>!done(p))||far;
 }
 // where "continue" goes: the saved station, or the one after it once it is finished
 function resumeAt(sec){
