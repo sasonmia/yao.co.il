@@ -98,6 +98,9 @@ Resources:
         Google:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/google, Method: POST }
+        GoogleLink:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /api/google-link, Method: POST }
         ResetRequest:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/reset-request, Method: POST }

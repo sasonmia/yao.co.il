@@ -490,7 +490,7 @@ async function serverLogin(name,password,errBox){
   }
 }
 function enterAccount(r,name){
-    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',google:!!r.google,last:DB.users[r.name]&&DB.users[r.name].last,
+    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',google:!!r.google,hasPw:!!r.password,last:DB.users[r.name]&&DB.users[r.name].last,
       spots:Object.assign({},DB.users[r.name]&&DB.users[r.name].spots,r.spots)};   /* the server's places win over this device's */if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
     const local=DB.users[r.name]||DB.users[name];            // upload progress made on this device before
     if(local&&local.stars){const up={};for(const [k,v] of Object.entries(local.stars))if((S.stars[k]||0)<v){up[k]=v;S.stars[k]=v}
@@ -552,6 +552,32 @@ function childrenGate(){
   view(navBar('ילדים בחשבון',userPanel),el('div',{class:'lesson'},el('h3',{},'ילדים בחשבון'),
     el('p',{},'כדי להוסיף ילד או להחליף ילד, התחברו שוב עם אותו חשבון Google.'),box,err));
   googleButton(box,credential=>googleLogin(credential,err,{list:true}));
+}
+// an existing user connects Google (or disconnects it); the password shows the account is theirs
+function googleLinkScreen(){
+  const linked=!!S.google;
+  topic('');
+  say(linked?'ניתוק Google':'חיבור Google',null);
+  const pw=el('input',{class:'text',type:'password',maxlength:'64',autocomplete:'current-password',style:'width:100%;box-sizing:border-box;font-family:inherit'});
+  const msg=el('div',{class:'fb',role:'alert'}),box=el('div',{style:'display:flex;justify-content:center;margin-top:10px'});
+  const send=async body=>{
+    msg.className='fb';msg.textContent='';
+    if(!pw.value){msg.textContent='🙂 קודם מקלידים את הסיסמה של המשתמש.';pw.focus();return}
+    try{const r=await api('/google-link',{method:'POST',body:JSON.stringify(Object.assign({password:pw.value},body))});
+      S.google=r.google;userPanel()}
+    catch(e){const code=e.data&&e.data.error;
+      msg.textContent='🙂 '+(e.status===401&&code==='bad_credentials'?'הסיסמה לא נכונה.'
+        :code==='linked'?'המשתמש כבר מחובר לחשבון Google אחר. קודם מנתקים אותו.'
+        :code==='too_many'?'בחשבון Google הזה כבר יש את מספר הילדים המרבי.'
+        :'לא הצלחנו. נסו שוב.')}
+  };
+  view(navBar('חיבור Google',userPanel),el('div',{class:'lesson'},
+    el('p',{},linked?'אחרי הניתוק נכנסים רק עם שם משתמש וסיסמה. הכוכבים נשארים.'
+      :'אחרי החיבור אפשר להיכנס גם עם Google, והכוכבים וההתקדמות נשארים. מי שנכנס לחשבון Google הזה יוכל לפתוח את המשתמש, ולכן כדאי לחבר חשבון של הורה.'),
+    el('form',{novalidate:'',onsubmit:e=>{e.preventDefault();if(linked)send({unlink:true})}},
+      el('label',{class:'field'},el('span',{},'הסיסמה של '+S.name),pw),
+      linked?el('button',{class:'btn wide',type:'submit'},'ניתוק Google'):box,msg)));
+  if(!linked)googleButton(box,credential=>send({credential}));
 }
 // the nickname the site will use (the Google name is never taken)
 function googleNickname(credential,back=home){
@@ -1019,12 +1045,12 @@ function userPanel(){
   const nw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'סיסמה חדשה (6 תווים לפחות)',autocomplete:'new-password'},st));
   const dpw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'הסיסמה, לאישור המחיקה',autocomplete:'current-password'},st));
   const err=m=>{msg.className='fb';msg.textContent='🙂 '+m};
-  const pwBox=SERVER&&!S.google?el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'החלפת סיסמה'),
+  const pwBox=SERVER&&(S.hasPw||!S.google)?el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'החלפת סיסמה'),
     el('form',{novalidate:'',onsubmit:async e=>{e.preventDefault();
       if(nw.value.length<6){err('הסיסמה החדשה חייבת להכיל 6 תווים לפחות.');return}
       try{await api('/password',{method:'PUT',body:JSON.stringify({oldPassword:old.value,newPassword:nw.value})});old.value='';nw.value='';msg.className='fb ok';msg.textContent='✅ הסיסמה הוחלפה.'}
       catch(x){err(x.status===401?'הסיסמה הנוכחית לא נכונה.':'לא הצלחנו להחליף. נסו שוב.')}}},old,nw,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'החלפת סיסמה')))):null;
-  const byGoogle=SERVER&&!!S.google,gdel=el('div',{style:'display:flex;justify-content:center;margin-top:10px'});
+  const byGoogle=SERVER&&!!S.google&&!S.hasPw,gdel=el('div',{style:'display:flex;justify-content:center;margin-top:10px'});
   const remove=async proof=>{
     if(!confirm('למחוק את המשתמש '+S.name+' ואת כל ההתקדמות? אי אפשר לבטל.'))return;
     if(SERVER){try{await api('/delete-account',{method:'POST',body:JSON.stringify(proof)})}
@@ -1037,7 +1063,8 @@ function userPanel(){
   view(navBar('ניהול משתמש',home),
     el('div',{class:'lesson'},el('h3',{},'👤 '+S.name),el('p',{},'כיתה: '+lvName(S.level)),
       el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},ico('grade'),' שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'),
-        byGoogle?el('button',{class:'btn ghost',onclick:childrenGate},'👨‍👩‍👧 ילדים בחשבון'):null)),
+        SERVER&&S.google?el('button',{class:'btn ghost',onclick:childrenGate},'👨‍👩‍👧 ילדים בחשבון'):null,
+        SERVER&&S.hasPw&&(S.google||GCID)?el('button',{class:'btn ghost',onclick:googleLinkScreen},S.google?'🔗 ניתוק Google':'🔗 חיבור Google'):null)),
     pwBox,delBox,msg);
   if(byGoogle)googleButton(gdel,credential=>remove({credential}));
 }

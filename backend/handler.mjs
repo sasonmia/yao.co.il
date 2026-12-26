@@ -3,6 +3,7 @@
 // DynamoDB item fields (all English): user, name, email, salt, hash, status, freeAccess, created, lastLogin,
 //   stars, spots (where the child stopped in each section), log, weak, fails, lockUntil, v
 // "Sign in with Google": a learner profile is an item like the above with googleSub instead of salt/hash.
+// A password user who connects Google has both, and can sign in either way.
 // The Google account is a separate item, user = "g#<sub>", that lists its profiles: one per child.
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
@@ -68,6 +69,7 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
     stars: it.stars || {},
     spots: it.spots || {},
     google: !!it.googleSub,
+    password: !!it.hash,
     created: it.created,
     updated: it.updated,
     log: (it.log || []).slice(-50),
@@ -189,15 +191,40 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
     if (!(await store.put(next, account ? account.v : null))) { await store.delete(user); return json(409, { error: 'retry' }); }
     return enter(it);
   }
-  // removes a learner; a Google account with no learners left is removed too
-  async function removeUser(it) {
-    await store.delete(it.user);
-    if (!it.googleSub) return;
+  // connects (or disconnects) Google and an existing password user; the password proves it is theirs
+  async function googleLink(user, me, body) {
+    if (!googleClientId) return json(404, { error: 'not_found' });
+    if (!(await checkPw(me, body.password))) return json(401, { error: 'bad_credentials' });
+    if (body.unlink === true) {
+      if (me.googleSub) {
+        await dropFromAccount(me);
+        await mutate(user, (x) => { delete x.googleSub; });
+      }
+      return json(200, { ok: true, google: false });
+    }
+    const who = await googleIdentity(body.credential);
+    if (!who) return json(401, { error: 'bad_google' });
+    if (me.googleSub) return me.googleSub === who.sub ? json(200, { ok: true, google: true }) : json(409, { error: 'linked' });
+    const account = await store.get(accountKey(who.sub));
+    const children = await profilesOf(account);
+    if (children.length >= MAX_CHILDREN) return json(400, { error: 'too_many' });
+    const next = { user: accountKey(who.sub), profiles: [...children.map((c) => c.user), user], v: account ? account.v + 1 : 0 };
+    if (!(await store.put(next, account ? account.v : null))) return json(409, { error: 'retry' });
+    await mutate(user, (x) => { x.googleSub = who.sub; });
+    return json(200, { ok: true, google: true });
+  }
+  // takes a learner out of its Google account; an account with no learners left is removed
+  async function dropFromAccount(it) {
     const account = await store.get(accountKey(it.googleSub));
     if (!account) return;
     const profiles = account.profiles.filter((k) => k !== it.user);
     if (profiles.length) await store.put({ ...account, profiles, v: account.v + 1 }, account.v);
     else await store.delete(account.user);
+  }
+  // removes a learner; a Google account with no learners left is removed too
+  async function removeUser(it) {
+    await store.delete(it.user);
+    if (it.googleSub) await dropFromAccount(it);
   }
 
   async function progress(user, body) {
@@ -251,8 +278,8 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
     return json(200, { ok: true });
   }
   async function deleteAccount(user, me, body) {
-    // a Google profile confirms with a fresh Google sign-in instead of a password
-    const confirmed = me.googleSub ? (await googleIdentity(body.credential))?.sub === me.googleSub : await checkPw(me, body.password);
+    // a profile without a password confirms with a fresh Google sign-in instead
+    const confirmed = !me.hash ? (await googleIdentity(body.credential))?.sub === me.googleSub : await checkPw(me, body.password);
     if (!confirmed) return json(401, { error: 'bad_credentials' });
     await removeUser(me);
     return json(200, { ok: true });
@@ -298,7 +325,8 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
             return json(200, { ok: true, deleted: true });
           }
           let creds = null, temp = null;
-          if (body.resetPassword === true && (await store.get(user))?.googleSub) return json(400, { error: 'google_account' });
+          const target = body.resetPassword === true ? await store.get(user) : null;
+          if (target?.googleSub && !target.hash) return json(400, { error: 'google_account' });
           if (body.resetPassword === true) { temp = tempPassword(); creds = await newCreds(temp); }
           const res = await mutate(user, (it) => {
             if (body.status !== undefined) it.status = body.status;
@@ -319,6 +347,7 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
       if (method === 'GET' && path === '/api/me') return json(200, publicView(me));
       if (method === 'PUT' && path === '/api/progress') return await progress(user, body);
       if (method === 'PUT' && path === '/api/password') return await changePassword(user, me, body);
+      if (method === 'POST' && path === '/api/google-link') return await googleLink(user, me, body);
       if (method === 'POST' && path === '/api/delete-account') return await deleteAccount(user, me, body);
       return json(404, { error: 'not_found' });
     } catch (e) {

@@ -220,4 +220,38 @@ console.log('reset/change/delete OK');
   l = await me();
   assert.deepEqual(l.profiles.map((p) => p.id), ['kid_one', 'kid_3', 'kid_4', 'kid_5', 'kid_6']);
   console.log('google children OK');
+
+  // connecting Google to an existing password user keeps everything
+  await gcall('POST', '/api/register', { username: 'oldtimer', email: 'o@x.co', password: 'secret11' });
+  const old = (await gcall('POST', '/api/login', { username: 'oldtimer', password: 'secret11' })).token;
+  await gcall('PUT', '/api/progress', { key: 'w0_1', stars: 3 }, old);
+  const cred = idToken({ sub: '555' });
+  const link = (b, tk = old) => gcall('POST', '/api/google-link', b, tk);
+  assert.equal((await link({ credential: cred, password: 'wrong111' })).code, 401);
+  assert.equal((await link({ credential: 'a.b.c', password: 'secret11' })).code, 401);
+  assert.equal((await gcall('POST', '/api/google-link', { credential: cred, password: 'secret11' })).code, 401, 'must be signed in');
+  assert.equal((await link({ credential: cred, password: 'secret11' })).google, true);
+  assert.equal((await link({ credential: cred, password: 'secret11' })).code, 200, 'again is harmless');
+  assert.equal((await link({ credential: idToken({ sub: '666' }), password: 'secret11' })).error, 'linked');
+  assert.deepEqual(db.get('g#555').profiles, ['oldtimer']);
+  let g = await gcall('POST', '/api/google', { credential: cred });
+  assert.equal(g.name, 'oldtimer'); assert.equal(g.stars.w0_1, 3); assert.equal(g.password, true);
+  assert.equal((await gcall('POST', '/api/login', { username: 'oldtimer', password: 'secret11' })).code, 200, 'password still works');
+  assert.equal(db.get('oldtimer').email, 'o@x.co');
+  assert.equal((await gcall('PUT', '/api/password', { oldPassword: 'secret11', newPassword: 'secret22' }, old)).code, 200);
+  assert.equal((await gcall('PUT', '/api/admin/user', { username: 'oldtimer', resetPassword: true }, null, adm)).code, 200);
+  const temp = db.get('oldtimer').hash; assert.ok(temp);
+  await gcall('PUT', '/api/password', {}, old);
+  // disconnect: Google no longer opens this user, the stars stay
+  const t2 = (await gcall('PUT', '/api/admin/user', { username: 'oldtimer', resetPassword: true }, null, adm)).tempPassword;
+  assert.equal((await link({ unlink: true, password: 'wrong111' })).code, 401);
+  assert.equal((await link({ unlink: true, password: t2 })).google, false);
+  assert.equal(db.has('g#555'), false);
+  assert.equal((await gcall('POST', '/api/google', { credential: cred })).needProfile, true);
+  assert.equal(db.get('oldtimer').stars.w0_1, 3);
+  // a linked user deletes with the password, and leaves the Google account
+  await link({ credential: cred, password: t2 });
+  assert.equal((await gcall('POST', '/api/delete-account', { password: t2 }, old)).code, 200);
+  assert.equal(db.has('g#555'), false);
+  console.log('google link OK');
 }
