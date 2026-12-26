@@ -461,7 +461,8 @@ function logout(){setToken('');S={name:'',stars:{},level:'',spots:{}};DB.last=''
 /* ---------- Optional server mode (AWS): enabled automatically when /api/health answers ---------- */
 let SERVER=false,TOKEN='',missBuf=[],GCID='';   // GCID: Google sign-in is offered only when the server has a client id
 try{TOKEN=localStorage.getItem('yuli_tok')||''}catch(e){}
-const setToken=t=>{TOKEN=t||'';try{t?localStorage.setItem('yuli_tok',t):localStorage.removeItem('yuli_tok')}catch(e){}};
+const setToken=t=>{TOKEN=t||'';missBuf=[];   // missed words never carry over to another child
+  try{t?localStorage.setItem('yuli_tok',t):localStorage.removeItem('yuli_tok')}catch(e){}};
 async function api(path,opts={}){
   const r=await fetch('/api'+path,Object.assign({},opts,{headers:Object.assign({'Content-Type':'application/json'},TOKEN?{Authorization:'Bearer '+TOKEN}:{})}));
   let j={};try{j=await r.json()}catch(e){}
