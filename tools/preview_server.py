@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 
 
-SITE_FILES = {"": "index.html", "index.html": "index.html", "admin.html": "admin.html"}
+SITE_FILES = {"": "index.html", "index.html": "index.html", "admin.html": "admin.html", "privacy.html": "privacy.html"}
 
 
 class Handler(SimpleHTTPRequestHandler):

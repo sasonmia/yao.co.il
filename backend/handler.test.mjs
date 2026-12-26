@@ -137,3 +137,61 @@ assert.equal((await reg('רוני', 'heb2@example.com', 'secret1')).error, 'take
 assert.equal((await call('POST', '/api/login', { username: 'רוני', password: 'secret1' })).name, 'רוני');
 console.log('reset/change/delete OK');
 }
+
+// ---- Sign in with Google (signed with a test key instead of Google's) ----
+{
+  const { generateKeyPairSync, createSign } = await import('node:crypto');
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'RS256' };
+  const CID = 'test.apps.googleusercontent.com';
+  const gh = makeHandler({ store, secret: 'test-secret', adminKey: ADMIN, googleClientId: CID, googleKeys: async () => [jwk], now: () => t });
+  const gcall = async (method, path, body, token, headers = {}) => {
+    const r = await gh({ requestContext: { http: { method } }, rawPath: path,
+      headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+    return { code: r.statusCode, ...JSON.parse(r.body) };
+  };
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const idToken = (claims = {}, key = privateKey) => {
+    const data = enc({ alg: 'RS256', kid: 'test' }) + '.' + enc({ iss: 'https://accounts.google.com', aud: CID, sub: '111', email: 'P@Gmail.com', email_verified: true, exp: t / 1000 + 3600, ...claims });
+    return data + '.' + createSign('RSA-SHA256').update(data).sign(key).toString('base64url');
+  };
+
+  assert.equal((await gcall('GET', '/api/health')).googleClientId, CID);
+  assert.equal((await call('GET', '/api/health')).googleClientId, undefined, 'no client id: the button stays hidden');
+  assert.equal((await call('POST', '/api/google', { credential: idToken() })).code, 404);
+  // forged, expired, other site, unverified email
+  const other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+  for (const bad of ['', 'a.b.c', idToken({}, other), idToken({ exp: t / 1000 - 1 }), idToken({ aud: 'someone-else' }), idToken({ iss: 'evil' }), idToken({ email_verified: false })])
+    assert.equal((await gcall('POST', '/api/google', { credential: bad })).code, 401);
+  // first time: asks for a nickname and stores nothing
+  const before = db.size;
+  assert.equal((await gcall('POST', '/api/google', { credential: idToken() })).needProfile, true);
+  assert.equal(db.size, before);
+  assert.equal((await gcall('POST', '/api/google', { credential: idToken(), username: 'x' })).error, 'bad_username');
+  assert.equal((await gcall('POST', '/api/google', { credential: idToken(), username: 'Dana_1' })).error, 'taken');
+  let r = await gcall('POST', '/api/google', { credential: idToken(), username: 'גוגלי' });
+  assert.equal(r.code, 200); assert.equal(r.name, 'גוגלי'); assert.equal(r.google, true);
+  assert.deepEqual(db.get('g#111').profiles, ['גוגלי']);
+  assert.equal((await gcall('PUT', '/api/progress', { key: 'w0_1', stars: 3 }, r.token)).stars.w0_1, 3);
+  r = await gcall('POST', '/api/google', { credential: idToken() });
+  assert.equal(r.name, 'גוגלי'); assert.equal(r.stars.w0_1, 3); const gtok = r.token;
+  // no password way in, and no error page for it
+  assert.equal((await gcall('POST', '/api/login', { username: 'גוגלי', password: 'secret1' })).code, 401);
+  assert.equal((await gcall('POST', '/api/login', { username: 'g#111', password: 'secret1' })).code, 401);
+  assert.equal((await gcall('PUT', '/api/password', { oldPassword: 'secret1', newPassword: 'secret2' }, gtok)).code, 401);
+  const adm = { 'x-admin-key': ADMIN };
+  assert.equal((await gcall('PUT', '/api/admin/user', { username: 'גוגלי', resetPassword: true }, null, adm)).error, 'google_account');
+  const users = (await gcall('GET', '/api/admin/users', null, null, adm)).users;
+  assert.ok(users.some((u) => u.username === 'גוגלי' && u.email === 'p@gmail.com'));
+  assert.ok(users.every((u) => u.username), 'account items are not listed as users');
+  // deleting needs a fresh sign-in of the same Google account
+  assert.equal((await gcall('POST', '/api/delete-account', {}, gtok)).code, 401);
+  assert.equal((await gcall('POST', '/api/delete-account', { credential: idToken({ sub: '222' }) }, gtok)).code, 401);
+  assert.equal((await gcall('POST', '/api/delete-account', { credential: idToken() }, gtok)).code, 200);
+  assert.equal(db.has('g#111'), false); assert.equal(db.has('גוגלי'), false);
+  // admin delete also clears the Google account
+  await gcall('POST', '/api/google', { credential: idToken(), username: 'again' });
+  await gcall('PUT', '/api/admin/user', { username: 'again', delete: true }, null, adm);
+  assert.equal(db.has('g#111'), false);
+  console.log('google sign-in OK');
+}

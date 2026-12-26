@@ -31,10 +31,15 @@ elseif (-not $env:DOMAIN -and -not $env:CERT_ARN -and (Test-Path $domFile)) {
   if ($saved.Count -ge 2) { $env:DOMAIN = $saved[0].Trim(); $env:CERT_ARN = $saved[1].Trim(); Write-Host "Using saved domain: $($env:DOMAIN)" }
 }
 
+# Google sign-in: set $env:GOOGLE_CLIENT_ID once, later deploys reuse it (it is public, not a secret).
+if ($env:GOOGLE_CLIENT_ID) { $env:GOOGLE_CLIENT_ID | Set-Content -NoNewline '.yuli-google' }
+elseif (Test-Path '.yuli-google') { $env:GOOGLE_CLIENT_ID = (Get-Content '.yuli-google' -Raw).Trim() }
+
 # Only pass parameters that have a value (empty ones fall back to the template defaults).
 $params = @("TokenSecret=$secret", "AdminKey=$adminKey")
 if ($env:DOMAIN)      { $params += "DomainName=$($env:DOMAIN)" }
 if ($env:CERT_ARN)    { $params += "CertificateArn=$($env:CERT_ARN)" }
+if ($env:GOOGLE_CLIENT_ID) { $params += "GoogleClientId=$($env:GOOGLE_CLIENT_ID)" }
 if ($env:ALERT_EMAIL) { $params += "AlertEmail=$($env:ALERT_EMAIL)" }
 
 # No "sam build": the backend has no npm dependencies (the AWS SDK is built into the Lambda runtime).
@@ -49,6 +54,7 @@ $bucket = Out 'BucketName'; $dist = Out 'DistributionId'
 
 aws s3 cp index.html "s3://$bucket/index.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload index.html"
 aws s3 cp admin.html "s3://$bucket/admin.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload admin.html"
+aws s3 cp privacy.html "s3://$bucket/privacy.html" --region $Region --content-type "text/html; charset=utf-8" --cache-control no-cache; Check "upload privacy.html"
 foreach ($n in 'words','stories','listening','grammar') {
   aws s3 cp "content/$n.json" "s3://$bucket/content/$n.json" --region $Region --content-type "application/json; charset=utf-8" --cache-control no-cache; Check "upload $n.json"
 }

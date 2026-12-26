@@ -15,6 +15,7 @@ STACK=yuli
 PARAMS=("TokenSecret=$(cat .yuli-secret)" "AdminKey=$(cat .yuli-admin-key)")
 [ -n "${DOMAIN:-}" ] && PARAMS+=("DomainName=$DOMAIN")
 [ -n "${CERT_ARN:-}" ] && PARAMS+=("CertificateArn=$CERT_ARN")
+[ -n "${GOOGLE_CLIENT_ID:-}" ] && PARAMS+=("GoogleClientId=$GOOGLE_CLIENT_ID")
 [ -n "${ALERT_EMAIL:-}" ] && PARAMS+=("AlertEmail=$ALERT_EMAIL")
 sam deploy --template-file infra/template.yaml \
   --stack-name "$STACK" --region "$REGION" \
@@ -28,6 +29,8 @@ BUCKET=$(out BucketName); DIST=$(out DistributionId)
 aws s3 cp index.html "s3://$BUCKET/index.html" --region "$REGION" \
   --content-type "text/html; charset=utf-8" --cache-control "no-cache"
 aws s3 cp admin.html "s3://$BUCKET/admin.html" --region "$REGION" \
+  --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+aws s3 cp privacy.html "s3://$BUCKET/privacy.html" --region "$REGION" \
   --content-type "text/html; charset=utf-8" --cache-control "no-cache"
 for n in words stories listening grammar; do
   aws s3 cp "content/$n.json" "s3://$BUCKET/content/$n.json" --region "$REGION" \

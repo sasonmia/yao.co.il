@@ -39,6 +39,12 @@ DOMAIN=yao.co.il CERT_ARN=arn:aws:acm:us-east-1:... ALERT_EMAIL=you@example.com 
 ## הערה על מיקום
 S3, Lambda ו-DynamoDB (כל הנתונים) יושבים בתל אביב. CloudFront הוא שירות גלובלי שמשרת מ-edge קרוב למשתמש (בישראל יש edge), ו-ACM ל-CloudFront חייב להיות ב-us-east-1 (אין שם נתוני משתמשים).
 
+## התחברות עם Google
+1. ב-[Google Cloud Console](https://console.cloud.google.com/) יוצרים פרויקט וממלאים את מסך ההסכמה (Google Auth Platform): שם האתר, מייל תמיכה, דף הבית `https://yao.co.il` ומדיניות פרטיות `https://yao.co.il/privacy.html`.
+2. יוצרים OAuth Client מסוג **Web application**. ב-Authorized JavaScript origins: `https://yao.co.il`, `https://www.yao.co.il`, `http://localhost:8766`.
+3. פעם אחת: `$env:GOOGLE_CLIENT_ID="<CLIENT_ID>.apps.googleusercontent.com"; .\deploy.ps1`. הפריסות הבאות זוכרות אותו (`.yuli-google`). בלי Client ID הכפתור לא מוצג.
+4. מפרסמים את האפליקציה (In production) ומגישים לאימות מותג.
+
 ## הרצה מקומית לבדיקה
 `node backend/handler.test.mjs`
 

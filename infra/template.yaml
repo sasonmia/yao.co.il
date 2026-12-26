@@ -13,6 +13,10 @@ Parameters:
     NoEcho: true
     MinLength: 16
     Description: Secret key for the admin page (deploy script generates it).
+  GoogleClientId:
+    Type: String
+    Default: ''
+    Description: OAuth Web client ID for "Sign in with Google". Empty = the button is not shown.
   DomainName:
     Type: String
     Default: ''
@@ -71,6 +75,7 @@ Resources:
           TABLE: !Ref Table
           TOKEN_SECRET: !Ref TokenSecret
           ADMIN_KEY: !Ref AdminKey
+          GOOGLE_CLIENT_ID: !Ref GoogleClientId
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
@@ -90,6 +95,9 @@ Resources:
         Register:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/register, Method: POST }
+        Google:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: /api/google, Method: POST }
         ResetRequest:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: /api/reset-request, Method: POST }

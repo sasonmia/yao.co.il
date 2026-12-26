@@ -2,6 +2,8 @@
 // Open registration: a child/parent picks an English username, an email and a password and can log in at once.
 // DynamoDB item fields (all English): user, name, email, salt, hash, status, freeAccess, created, lastLogin,
 //   stars, spots (where the child stopped in each section), log, weak, fails, lockUntil, v
+// "Sign in with Google": a learner profile is an item like the above with googleSub instead of salt/hash.
+// The Google account is a separate item, user = "g#<sub>", that lists its profiles (one for now, more later).
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -19,8 +21,19 @@ const SPOT_RE = /^(U\.(words|stories|listening|grammar)|L|W|SW|A|G|P)(\.\d{1,3})
 const USERNAME_RE = /^[A-Za-z\u05D0-\u05EA0-9_.-]{3,20}$/;   // Hebrew or English letters, digits, _ . - (no spaces)
 const EMAIL_RE = /^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const STATUSES = ['approved', 'rejected'];            // "rejected" = blocked by the site owner
+const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 
-export function makeHandler({ store, secret, adminKey = '', now = () => Date.now() }) {
+// Google's public signing keys, kept for an hour
+let certs = { keys: [], until: 0 };
+async function fetchGoogleKeys() {
+  if (Date.now() < certs.until) return certs.keys;
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error('google_certs');
+  certs = { keys: (await r.json()).keys, until: Date.now() + 3600 * 1000 };
+  return certs.keys;
+}
+
+export function makeHandler({ store, secret, adminKey = '', googleClientId = '', googleKeys = fetchGoogleKeys, now = () => Date.now() }) {
   const json = (code, obj) => ({
     statusCode: code,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
@@ -53,6 +66,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     level: it.level || '',
     stars: it.stars || {},
     spots: it.spots || {},
+    google: !!it.googleSub,
     created: it.created,
     updated: it.updated,
     log: (it.log || []).slice(-50),
@@ -103,7 +117,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     if (!validLoginName(name) || !validPassword(body.password)) return json(400, { error: 'bad_input' });
     const user = keyOf(name);
     const it = await store.get(user);
-    if (!it) return json(401, { error: 'bad_credentials' });
+    if (!it || !it.hash) return json(401, { error: 'bad_credentials' });   // Google profiles have no password
     if ((it.lockUntil || 0) > now()) return json(429, { error: 'locked', retryMs: it.lockUntil - now() });
     if (!safeEq(await hashPw(body.password, it.salt), it.hash)) {
       const upd = { ...it, fails: (it.fails || 0) + 1, v: it.v + 1 };
@@ -114,6 +128,64 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     if (blocked(it)) return json(403, { error: 'rejected' });
     const res = await mutate(user, (x) => { x.fails = 0; x.lockUntil = 0; x.lastLogin = now(); });
     return json(200, { token: sessionToken(user), ...publicView(res) });
+  }
+
+  // The ID token Google's button gives the page: signed by Google, meant for this site, not expired
+  async function googleIdentity(credential) {
+    try {
+      const [h, p, s] = String(credential).split('.');
+      const head = JSON.parse(Buffer.from(h, 'base64url').toString());
+      const jwk = head.alg === 'RS256' && (await googleKeys()).find((k) => k.kid === head.kid);
+      if (!jwk) return null;
+      const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+      if (!crypto.verify('RSA-SHA256', Buffer.from(h + '.' + p), key, Buffer.from(s, 'base64url'))) return null;
+      const c = JSON.parse(Buffer.from(p, 'base64url').toString());
+      const ok = GOOGLE_ISSUERS.includes(c.iss) && c.aud === googleClientId && c.exp > now() / 1000 && c.sub && c.email_verified === true;
+      return ok ? { sub: String(c.sub), email: String(c.email || '').toLowerCase() } : null;
+    } catch (e) {
+      if (e.message === 'google_certs') throw e;
+      return null;
+    }
+  }
+  const accountKey = (sub) => 'g#' + sub;
+  async function profilesOf(account) {
+    const out = [];
+    for (const k of account?.profiles || []) { const it = await store.get(k); if (it && it.googleSub) out.push(it); }
+    return out;
+  }
+  async function enter(it) {
+    if (blocked(it)) return json(403, { error: 'rejected' });
+    const res = await mutate(it.user, (x) => { x.lastLogin = now(); });
+    return json(200, { token: sessionToken(it.user), ...publicView(res) });
+  }
+  // first call: { credential }. A new Google account is asked for a nickname and calls again with { credential, username }
+  async function googleSignIn(body) {
+    if (!googleClientId) return json(404, { error: 'not_found' });
+    const who = await googleIdentity(body.credential);
+    if (!who) return json(401, { error: 'bad_google' });
+    const account = await store.get(accountKey(who.sub));
+    const [profile] = await profilesOf(account);
+    if (profile) return enter(profile);
+    if (body.username === undefined) return json(200, { needProfile: true });
+    const name = String(body.username).trim();
+    if (!validNewName(name)) return json(400, { error: 'bad_username' });
+    const user = keyOf(name);
+    const it = { user, name, email: who.email, googleSub: who.sub, status: 'approved', freeAccess: true,
+                 fails: 0, lockUntil: 0, stars: {}, log: [], weak: {}, created: now(), lastLogin: 0, updated: now(), v: 0 };
+    if (!(await store.put(it, null))) return json(409, { error: 'taken' });
+    const next = { user: accountKey(who.sub), profiles: [user], v: account ? account.v + 1 : 0 };
+    if (!(await store.put(next, account ? account.v : null))) { await store.delete(user); return json(409, { error: 'retry' }); }
+    return enter(it);
+  }
+  // removes a learner; a Google account with no learners left is removed too
+  async function removeUser(it) {
+    await store.delete(it.user);
+    if (!it.googleSub) return;
+    const account = await store.get(accountKey(it.googleSub));
+    if (!account) return;
+    const profiles = account.profiles.filter((k) => k !== it.user);
+    if (profiles.length) await store.put({ ...account, profiles, v: account.v + 1 }, account.v);
+    else await store.delete(account.user);
   }
 
   async function progress(user, body) {
@@ -145,7 +217,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     return json(200, { ok: true, stars: res.stars });
   }
 
-  const checkPw = async (it, pw) => validPassword(pw) && safeEq(await hashPw(pw, it.salt), it.hash);
+  const checkPw = async (it, pw) => !!it.hash && validPassword(pw) && safeEq(await hashPw(pw, it.salt), it.hash);
   const newCreds = async (pw) => { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: await hashPw(pw, salt) }; };
   const applyCreds = (x, c) => { x.salt = c.salt; x.hash = c.hash; x.fails = 0; x.lockUntil = 0; delete x.resetRequested; };
   const tempPassword = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let o = ''; for (const b of crypto.randomBytes(10)) o += A[b % A.length]; return o; };
@@ -167,8 +239,10 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     return json(200, { ok: true });
   }
   async function deleteAccount(user, me, body) {
-    if (!(await checkPw(me, body.password))) return json(401, { error: 'bad_credentials' });
-    await store.delete(user);
+    // a Google profile confirms with a fresh Google sign-in instead of a password
+    const confirmed = me.googleSub ? (await googleIdentity(body.credential))?.sub === me.googleSub : await checkPw(me, body.password);
+    if (!confirmed) return json(401, { error: 'bad_credentials' });
+    await removeUser(me);
     return json(200, { ok: true });
   }
 
@@ -181,7 +255,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     try {
       const method = event.requestContext?.http?.method || event.httpMethod;
       const path = event.rawPath || event.path || '';
-      if (method === 'GET' && path === '/api/health') return json(200, { ok: true });
+      if (method === 'GET' && path === '/api/health') return json(200, { ok: true, ...(googleClientId ? { googleClientId } : {}) });
 
       let body = {};
       if (event.body) {
@@ -192,12 +266,13 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
 
       if (method === 'POST' && path === '/api/register') return await register(body);
       if (method === 'POST' && path === '/api/login') return await login(body);
+      if (method === 'POST' && path === '/api/google') return await googleSignIn(body);
       if (method === 'POST' && path === '/api/reset-request') return await resetRequest(body);
 
       if (path.startsWith('/api/admin/')) {
         if (!isAdmin(event)) return json(401, { error: 'unauthorized' });
         if (method === 'GET' && path === '/api/admin/users') {
-          const rows = (await store.list()).map(adminRow).sort((a, b) => (b.created || 0) - (a.created || 0));
+          const rows = (await store.list()).filter((it) => it.name).map(adminRow).sort((a, b) => (b.created || 0) - (a.created || 0));
           return json(200, { users: rows });
         }
         if (method === 'PUT' && path === '/api/admin/user') {
@@ -205,11 +280,13 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
           if (body.status !== undefined && !STATUSES.includes(body.status)) return json(400, { error: 'bad_input' });
           if (body.freeAccess !== undefined && typeof body.freeAccess !== 'boolean') return json(400, { error: 'bad_input' });
           if (body.delete === true) {
-            if (!(await store.get(user))) return json(404, { error: 'no_user' });
-            await store.delete(user);
+            const gone = await store.get(user);
+            if (!gone?.name) return json(404, { error: 'no_user' });
+            await removeUser(gone);
             return json(200, { ok: true, deleted: true });
           }
           let creds = null, temp = null;
+          if (body.resetPassword === true && (await store.get(user))?.googleSub) return json(400, { error: 'google_account' });
           if (body.resetPassword === true) { temp = tempPassword(); creds = await newCreds(temp); }
           const res = await mutate(user, (it) => {
             if (body.status !== undefined) it.status = body.status;
@@ -269,6 +346,6 @@ async function ddbStore(table) {
 
 let cached;
 export const handler = async (event) => {
-  cached ??= makeHandler({ store: await ddbStore(process.env.TABLE), secret: process.env.TOKEN_SECRET, adminKey: process.env.ADMIN_KEY });
+  cached ??= makeHandler({ store: await ddbStore(process.env.TABLE), secret: process.env.TOKEN_SECRET, adminKey: process.env.ADMIN_KEY, googleClientId: process.env.GOOGLE_CLIENT_ID });
   return cached(event);
 };

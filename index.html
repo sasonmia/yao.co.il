@@ -459,7 +459,7 @@ function loginAs(n){
 function enterGuest(){S={name:'אורח',stars:{},level:'',guest:true,spots:{}};setToken('');home()}
 function logout(){setToken('');S={name:'',stars:{},level:'',spots:{}};DB.last='';saveDB();home()}
 /* ---------- Optional server mode (AWS): enabled automatically when /api/health answers ---------- */
-let SERVER=false,TOKEN='',missBuf=[];
+let SERVER=false,TOKEN='',missBuf=[],GCID='';   // GCID: Google sign-in is offered only when the server has a client id
 try{TOKEN=localStorage.getItem('yuli_tok')||''}catch(e){}
 const setToken=t=>{TOKEN=t||'';try{t?localStorage.setItem('yuli_tok',t):localStorage.removeItem('yuli_tok')}catch(e){}};
 async function api(path,opts={}){
@@ -470,7 +470,7 @@ async function api(path,opts={}){
 }
 async function detectServer(){
   try{const c=new AbortController();setTimeout(()=>c.abort(),4000);
-    const r=await fetch('/api/health',{cache:'no-store',signal:c.signal});const j=await r.json();SERVER=!!(j&&j.ok)}catch(e){SERVER=false}
+    const r=await fetch('/api/health',{cache:'no-store',signal:c.signal});const j=await r.json();SERVER=!!(j&&j.ok);GCID=(j&&j.googleClientId)||''}catch(e){SERVER=false}
 }
 const award=(k,n)=>{
   S.stars[k]=Math.max(S.stars[k]||0,n);save();
@@ -481,7 +481,15 @@ async function serverLogin(name,password,errBox){
   name=(name||'').replace(/\s+/g,' ').trim();
   try{
     const r=await api('/login',{method:'POST',body:JSON.stringify({username:name,password})});
-    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',last:DB.users[r.name]&&DB.users[r.name].last,
+    enterAccount(r,name);
+  }catch(e){
+    const m={400:'מלאו שם משתמש וסיסמה (6 תווים לפחות).',401:'שם המשתמש או הסיסמה לא נכונים.',429:'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
+    errBox.className='fb';
+    errBox.textContent=e.data&&e.data.error==='rejected'?'החשבון הזה נחסם. אפשר לפנות למנהל האתר.':'🙂 '+m;
+  }
+}
+function enterAccount(r,name){
+    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',google:!!r.google,last:DB.users[r.name]&&DB.users[r.name].last,
       spots:Object.assign({},DB.users[r.name]&&DB.users[r.name].spots,r.spots)};   /* the server's places win over this device's */if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
     const local=DB.users[r.name]||DB.users[name];            // upload progress made on this device before
     if(local&&local.stars){const up={};for(const [k,v] of Object.entries(local.stars))if((S.stars[k]||0)<v){up[k]=v;S.stars[k]=v}
@@ -489,11 +497,50 @@ async function serverLogin(name,password,errBox){
     const places=Object.fromEntries(Object.entries(S.spots).filter(([k])=>!(r.spots||{})[k]));   // places the server does not have yet
     if(Object.keys(places).length)api('/progress',{method:'PUT',body:JSON.stringify({spots:places})}).catch(()=>{});
     save();home();
+}
+
+/* ---------- Sign in with Google ---------- */
+let gsiLoading=null,gsiReady=false,gsiOn=null;   // Google is initialised once; gsiOn is the current screen's handler
+const loadGsi=()=>window.google&&google.accounts?Promise.resolve():gsiLoading||(gsiLoading=new Promise((res,rej)=>{
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>res();s.onerror=()=>{gsiLoading=null;s.remove();rej(new Error('gsi'))};document.head.append(s);
+}));
+// draws Google's own button inside the box; does nothing when Google sign-in is not set up
+async function googleButton(box,onCredential){
+  box._cred=gsiOn=onCredential;
+  if(!GCID||box._drawn)return;
+  box._drawn=true;
+  try{
+    await loadGsi();
+    if(!gsiReady){google.accounts.id.initialize({client_id:GCID,callback:r=>gsiOn(r.credential)});gsiReady=true}
+    google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'signin_with',locale:'he',width:Math.min(320,box.clientWidth||320)});
+  }catch(e){box._drawn=false}   // no connection to Google: the password form still works
+}
+async function googleLogin(credential,errBox,username){
+  try{
+    const r=await api('/google',{method:'POST',body:JSON.stringify({credential,username})});
+    if(r.needProfile)return googleNickname(credential);
+    enterAccount(r,r.name);
   }catch(e){
-    const m={400:'מלאו שם משתמש וסיסמה (6 תווים לפחות).',401:'שם המשתמש או הסיסמה לא נכונים.',429:'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
-    errBox.className='fb';
-    errBox.textContent=e.data&&e.data.error==='rejected'?'החשבון הזה נחסם. אפשר לפנות למנהל האתר.':'🙂 '+m;
+    const code=e.data&&e.data.error;
+    const m=code==='bad_username'?'הכינוי: 3–20 תווים, בעברית או באנגלית (אותיות, ספרות, _ . -), בלי רווחים.'
+      :code==='taken'?'הכינוי כבר תפוס. בחרו כינוי אחר.'
+      :code==='rejected'?'החשבון הזה נחסם. אפשר לפנות למנהל האתר.'
+      :'לא הצלחנו להתחבר עם Google. חזרו למסך הכניסה ונסו שוב.';
+    errBox.className='fb';errBox.textContent='🙂 '+m;
   }
+}
+// first sign-in with this Google account: choose the nickname the site will use (the Google name is never taken)
+function googleNickname(credential){
+  topic('');
+  say('איך לקרוא לך?',null);
+  const inp=el('input',{class:'text',type:'text',maxlength:'20',dir:'auto',autocomplete:'off',style:'width:100%;box-sizing:border-box;font-family:inherit'});
+  const err=el('div',{class:'fb',role:'alert'});
+  view(navBar('משתמש חדש',home),el('div',{class:'lesson'},
+    el('form',{novalidate:'',onsubmit:e=>{e.preventDefault();err.textContent='';googleLogin(credential,err,inp.value.trim())}},
+      el('label',{class:'field'},el('span',{},'כינוי'),inp,el('small',{},'מומלץ כינוי ולא שם מלא. בלי רווחים.')),
+      el('button',{class:'btn wide',type:'submit'},'מתחילים ←'),err)));
+  setTimeout(()=>inp.focus(),50);
 }
 async function serverRegister(name,email,password,errBox){
   name=(name||'').trim();email=(email||'').trim();
@@ -903,6 +950,8 @@ function privacy(){
   say('כמה מילים על פרטיות');
   view(navBar('פרטיות',home),el('div',{class:'lesson'},el('h3',{},'פרטיות'),
     el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, כתובת המייל, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, איפה הפסקתם, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרות הקלטות קול, ולא מבקשים שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
+    GCID?el('p',{},'אפשר להתחבר עם חשבון Google. במקרה כזה האתר מקבל מ-Google את כתובת המייל ומזהה של החשבון, ושומר אותם. הוא לא מקבל את הסיסמה. כדי להציג את הכפתור, מסך הכניסה טוען קוד מ-Google.'):null,
+    el('p',{},el('a',{href:'privacy.html',class:'textlink',style:'color:inherit'},'מדיניות הפרטיות המלאה')),
     el('p',{},'כשלוחצים על 🎤, הדפדפן מבקש רשות להשתמש במיקרופון. בדפדפנים מסוימים (למשל Chrome) הקול מועבר לשירות זיהוי הדיבור של חברת הדפדפן לצורך תמלול. מומלץ שהורה יאשר שימוש במיקרופון. אפשר להשתמש באתר גם בלי מיקרופון, בהקלדה.'),
     el('p',{},'האתר הוא כלי תרגול עצמאי ואינו אתר רשמי של משרד החינוך. הסרטונים בעמוד "סרטוני משרד החינוך" נפתחים באתר YouTube.')));
 }
@@ -947,21 +996,26 @@ function userPanel(){
   const nw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'סיסמה חדשה (6 תווים לפחות)',autocomplete:'new-password'},st));
   const dpw=el('input',Object.assign({type:'password',maxlength:'64',placeholder:'הסיסמה, לאישור המחיקה',autocomplete:'current-password'},st));
   const err=m=>{msg.className='fb';msg.textContent='🙂 '+m};
-  const pwBox=SERVER?el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'החלפת סיסמה'),
+  const pwBox=SERVER&&!S.google?el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'החלפת סיסמה'),
     el('form',{novalidate:'',onsubmit:async e=>{e.preventDefault();
       if(nw.value.length<6){err('הסיסמה החדשה חייבת להכיל 6 תווים לפחות.');return}
       try{await api('/password',{method:'PUT',body:JSON.stringify({oldPassword:old.value,newPassword:nw.value})});old.value='';nw.value='';msg.className='fb ok';msg.textContent='✅ הסיסמה הוחלפה.'}
       catch(x){err(x.status===401?'הסיסמה הנוכחית לא נכונה.':'לא הצלחנו להחליף. נסו שוב.')}}},old,nw,el('div',{class:'row'},el('button',{class:'btn',type:'submit'},'החלפת סיסמה')))):null;
+  const byGoogle=SERVER&&!!S.google,gdel=el('div',{style:'display:flex;justify-content:center;margin-top:10px'});
+  const remove=async proof=>{
+    if(!confirm('למחוק את המשתמש '+S.name+' ואת כל ההתקדמות? אי אפשר לבטל.'))return;
+    if(SERVER){try{await api('/delete-account',{method:'POST',body:JSON.stringify(proof)})}
+      catch(x){err(x.status!==401?'לא הצלחנו למחוק. נסו שוב.':byGoogle?'זה לא חשבון Google של המשתמש הזה.':'הסיסמה לא נכונה.');return}}
+    delete DB.users[S.name];DB.last='';saveDB();logout()};
   const delBox=el('div',{class:'lesson',style:'margin-top:12px'},el('h3',{},'מחיקת משתמש'),
-    el('p',{},'המחיקה מוחקת את המשתמש וכל ההתקדמות שלו ואי אפשר לבטל אותה.'),SERVER?dpw:null,
-    el('div',{class:'row'},el('button',{class:'btn ghost',style:'color:var(--bad)',onclick:async()=>{
-      if(!confirm('למחוק את המשתמש '+S.name+' ואת כל ההתקדמות? אי אפשר לבטל.'))return;
-      if(SERVER){try{await api('/delete-account',{method:'POST',body:JSON.stringify({password:dpw.value})})}catch(x){err(x.status===401?'הסיסמה לא נכונה.':'לא הצלחנו למחוק. נסו שוב.');return}}
-      delete DB.users[S.name];DB.last='';saveDB();logout()}},'🗑️ מחיקת המשתמש')));
+    el('p',{},'המחיקה מוחקת את המשתמש וכל ההתקדמות שלו ואי אפשר לבטל אותה.'),
+    byGoogle?[el('p',{},'כדי למחוק, התחברו שוב עם אותו חשבון Google.'),gdel]
+      :[SERVER?dpw:null,el('div',{class:'row'},el('button',{class:'btn ghost',style:'color:var(--bad)',onclick:()=>remove({password:dpw.value})},'🗑️ מחיקת המשתמש'))]);
   view(navBar('ניהול משתמש',home),
     el('div',{class:'lesson'},el('h3',{},'👤 '+S.name),el('p',{},'כיתה: '+lvName(S.level)),
       el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},ico('grade'),' שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'))),
     pwBox,delBox,msg);
+  if(byGoogle)googleButton(gdel,credential=>remove({credential}));
 }
 
 /* ---------- continue where you stopped ---------- */
@@ -1074,14 +1128,16 @@ function home(){
       }},
       field('שם משתמש',un,mode==='register'?'בעברית או באנגלית, בלי רווחים':null),field('מייל של ההורה',em),
       field('סיסמה',pw,'לפחות 6 תווים'),field('שוב את הסיסמה',pw2),el('button',{class:'btn wide',type:'submit'},mode==='login'?'כניסה':'הרשמה'),err);
+    const gbox=el('div',{id:'gbox',style:'display:flex;justify-content:center;margin-top:12px'});
     view(el('div',{class:'lesson'},
         el('h1',{style:'text-align:center;font-size:22px;margin:4px 0'},'יולי – אתר לימוד אנגלית לילדים'),
         el('p',{style:'text-align:center'},mode==='login'?'כתבו שם וסיסמה, ומתחילים!':'בקשו מהורה לעזור לכם להירשם. זה בחינם.')),
       el('div',{class:'lesson',style:'margin-top:12px'},
         el('div',{class:'seg'},tab('login','משתמש קיים'),tab('register','משתמש חדש')),
-        el('button',{type:'button',class:'btn ghost wide',onclick:enterGuest},ico('user'),' משתמש אורח'),form,
+        el('button',{type:'button',class:'btn ghost wide',onclick:enterGuest},ico('user'),' משתמש אורח'),form,gbox,
         mode==='login'?el('div',{},el('a',{href:'#',class:'textlink',onclick:e=>{e.preventDefault();resetView()},style:'color:inherit'},'איפוס סיסמה')):null),
       el('div',{class:'note'},'אורח נכנס בלי פרטים, וההתקדמות שלו לא נשמרת. מומלץ לבחור כינוי ולא שם מלא, ולהזין מייל של ההורה. ההתקדמות נשמרת בשרת באזור ישראל. ',el('a',{href:'#',onclick:e=>{e.preventDefault();privacy()},class:'textlink',style:'color:inherit'},'פרטיות')));
+    googleButton(gbox,c=>googleLogin(c,err));
     setTimeout(()=>un.focus(),50);
     return;
   }
@@ -1828,7 +1884,7 @@ window.addEventListener('popstate',e=>{
   const check=detectServer().then(()=>{try{localStorage.setItem('yuli_srv',SERVER?'1':'0')}catch(e){}});
   if(known!==null){            // remembered from the last visit: show the sign-in screen at once, verify in the background
     SERVER=known==='1';home();
-    check.then(()=>{if(!S.name&&(SERVER!==(known==='1')))home()});
+    check.then(()=>{if(!S.name&&(SERVER!==(known==='1')))return home();const b=document.getElementById('gbox');if(b)googleButton(b,b._cred)});
     return;
   }
   main.replaceChildren(el('div',{class:'card'},el('div',{class:'he'},'טוען…')));
