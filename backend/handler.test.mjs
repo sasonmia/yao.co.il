@@ -194,4 +194,30 @@ console.log('reset/change/delete OK');
   await gcall('PUT', '/api/admin/user', { username: 'again', delete: true }, null, adm);
   assert.equal(db.has('g#111'), false);
   console.log('google sign-in OK');
+
+  // several children under one Google account
+  const me = (o = {}) => gcall('POST', '/api/google', { credential: idToken({ sub: '333' }), ...o });
+  const first = await me({ username: 'kid_one' });
+  assert.equal((await me()).name, 'kid_one', 'one child: straight in');
+  assert.equal((await me({ list: true })).profiles.length, 1);
+  assert.equal((await me({ username: 'kid_two' })).name, 'kid_two');
+  let l = await me();
+  assert.equal(l.choose, true); assert.equal(l.token, undefined);
+  assert.deepEqual(l.profiles.map((p) => p.id), ['kid_one', 'kid_two']);
+  await gcall('PUT', '/api/progress', { key: 'w0_1', stars: 2 }, first.token);
+  assert.equal((await me({ profile: 'kid_one' })).stars.w0_1, 2);
+  assert.deepEqual((await me({ profile: 'kid_two' })).stars, {}, 'each child has their own stars');
+  // another account cannot enter these children, and a password user is not anyone's child
+  await gcall('POST', '/api/google', { credential: idToken({ sub: '444' }), username: 'other_kid' });
+  assert.equal((await me({ profile: 'other_kid' })).code, 404);
+  assert.equal((await me({ profile: 'dana_1' })).code, 404);
+  for (const n of ['kid_3', 'kid_4', 'kid_5', 'kid_6']) assert.equal((await me({ username: n })).code, 200);
+  assert.equal((await me({ username: 'kid_7' })).error, 'too_many');
+  assert.equal(db.has('kid_7'), false);
+  // deleting one child keeps the others
+  const two = (await me({ profile: 'kid_two' })).token;
+  assert.equal((await gcall('POST', '/api/delete-account', { credential: idToken({ sub: '333' }) }, two)).code, 200);
+  l = await me();
+  assert.deepEqual(l.profiles.map((p) => p.id), ['kid_one', 'kid_3', 'kid_4', 'kid_5', 'kid_6']);
+  console.log('google children OK');
 }

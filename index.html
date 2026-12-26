@@ -516,28 +516,50 @@ async function googleButton(box,onCredential){
     google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'signin_with',locale:'he',width:Math.min(320,box.clientWidth||320)});
   }catch(e){box._drawn=false}   // no connection to Google: the password form still works
 }
-async function googleLogin(credential,errBox,username){
+// opts: {username} adds a child, {profile} picks one, {list:true} shows the list even when there is only one
+async function googleLogin(credential,errBox,opts={}){
   try{
-    const r=await api('/google',{method:'POST',body:JSON.stringify({credential,username})});
+    const r=await api('/google',{method:'POST',body:JSON.stringify(Object.assign({credential},opts))});
     if(r.needProfile)return googleNickname(credential);
+    if(r.choose)return childPicker(credential,r);
     enterAccount(r,r.name);
   }catch(e){
     const code=e.data&&e.data.error;
     const m=code==='bad_username'?'הכינוי: 3–20 תווים, בעברית או באנגלית (אותיות, ספרות, _ . -), בלי רווחים.'
       :code==='taken'?'הכינוי כבר תפוס. בחרו כינוי אחר.'
       :code==='rejected'?'החשבון הזה נחסם. אפשר לפנות למנהל האתר.'
+      :code==='too_many'?'הגעתם למספר הילדים המרבי בחשבון.'
       :'לא הצלחנו להתחבר עם Google. חזרו למסך הכניסה ונסו שוב.';
     errBox.className='fb';errBox.textContent='🙂 '+m;
   }
 }
-// first sign-in with this Google account: choose the nickname the site will use (the Google name is never taken)
-function googleNickname(credential){
+// several children under one Google account: who is learning now?
+function childPicker(credential,r){
+  topic('');
+  say('מי לומד עכשיו?',null);
+  const err=el('div',{class:'fb',role:'alert'});
+  const tile=(ic,name,sub,go)=>el('button',{class:'tile-btn',type:'button',onclick:go},el('span',{class:'ic'},ic),el('div',{style:'font-weight:600',dir:'auto'},name),el('small',{},sub));
+  view(navBar('מי לומד עכשיו?',home),el('div',{class:'grid'},
+    r.profiles.map(p=>tile('🙂',p.name,lvName(p.level),()=>googleLogin(credential,err,{profile:p.id}))),
+    r.profiles.length<r.max?tile('➕','הוספת ילד','כינוי וכיתה משלו',()=>googleNickname(credential,()=>childPicker(credential,r))):null),err);
+}
+// adding children from inside the site: a fresh Google sign-in first, so a child cannot open a sibling's profile
+function childrenGate(){
+  topic('');
+  say('קודם נכנסים שוב עם Google.',null);
+  const err=el('div',{class:'fb',role:'alert'}),box=el('div',{style:'display:flex;justify-content:center;margin-top:10px'});
+  view(navBar('ילדים בחשבון',userPanel),el('div',{class:'lesson'},el('h3',{},'ילדים בחשבון'),
+    el('p',{},'כדי להוסיף ילד או להחליף ילד, התחברו שוב עם אותו חשבון Google.'),box,err));
+  googleButton(box,credential=>googleLogin(credential,err,{list:true}));
+}
+// the nickname the site will use (the Google name is never taken)
+function googleNickname(credential,back=home){
   topic('');
   say('איך לקרוא לך?',null);
   const inp=el('input',{class:'text',type:'text',maxlength:'20',dir:'auto',autocomplete:'off',style:'width:100%;box-sizing:border-box;font-family:inherit'});
   const err=el('div',{class:'fb',role:'alert'});
-  view(navBar('משתמש חדש',home),el('div',{class:'lesson'},
-    el('form',{novalidate:'',onsubmit:e=>{e.preventDefault();err.textContent='';googleLogin(credential,err,inp.value.trim())}},
+  view(navBar('משתמש חדש',back),el('div',{class:'lesson'},
+    el('form',{novalidate:'',onsubmit:e=>{e.preventDefault();err.textContent='';googleLogin(credential,err,{username:inp.value.trim()})}},
       el('label',{class:'field'},el('span',{},'כינוי'),inp,el('small',{},'מומלץ כינוי ולא שם מלא. בלי רווחים.')),
       el('button',{class:'btn wide',type:'submit'},'מתחילים ←'),err)));
   setTimeout(()=>inp.focus(),50);
@@ -1013,7 +1035,8 @@ function userPanel(){
       :[SERVER?dpw:null,el('div',{class:'row'},el('button',{class:'btn ghost',style:'color:var(--bad)',onclick:()=>remove({password:dpw.value})},'🗑️ מחיקת המשתמש'))]);
   view(navBar('ניהול משתמש',home),
     el('div',{class:'lesson'},el('h3',{},'👤 '+S.name),el('p',{},'כיתה: '+lvName(S.level)),
-      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},ico('grade'),' שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'))),
+      el('div',{class:'row'},el('button',{class:'btn ghost',onclick:levelPicker},ico('grade'),' שינוי כיתה'),el('button',{class:'btn ghost',onclick:logout},'↩️ החלפת משתמש'),
+        byGoogle?el('button',{class:'btn ghost',onclick:childrenGate},'👨‍👩‍👧 ילדים בחשבון'):null)),
     pwBox,delBox,msg);
   if(byGoogle)googleButton(gdel,credential=>remove({credential}));
 }

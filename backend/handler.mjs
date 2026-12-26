@@ -3,7 +3,7 @@
 // DynamoDB item fields (all English): user, name, email, salt, hash, status, freeAccess, created, lastLogin,
 //   stars, spots (where the child stopped in each section), log, weak, fails, lockUntil, v
 // "Sign in with Google": a learner profile is an item like the above with googleSub instead of salt/hash.
-// The Google account is a separate item, user = "g#<sub>", that lists its profiles (one for now, more later).
+// The Google account is a separate item, user = "g#<sub>", that lists its profiles: one per child.
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -14,6 +14,7 @@ const MAX_FAILS = 5;
 const LOCK_MS = 5 * 60 * 1000;
 const MAX_LOG = 300;
 const MAX_WEAK = 200;
+const MAX_CHILDREN = 6;   // learner profiles under one Google account
 const KEY_RE = /^[a-z0-9_]{1,12}$/;
 const WORD_RE = /^[A-Za-z0-9' ,.?!-]{1,40}$/;
 const SPOT_KEY_RE = /^[1-6]:(abc|basic|gram|prac|v|s|h|x|last)$/;
@@ -150,7 +151,7 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
   const accountKey = (sub) => 'g#' + sub;
   async function profilesOf(account) {
     const out = [];
-    for (const k of account?.profiles || []) { const it = await store.get(k); if (it && it.googleSub) out.push(it); }
+    for (const k of account?.profiles || []) { const it = await store.get(k); if (it && it.googleSub && accountKey(it.googleSub) === account.user) out.push(it); }
     return out;
   }
   async function enter(it) {
@@ -158,22 +159,33 @@ export function makeHandler({ store, secret, adminKey = '', googleClientId = '',
     const res = await mutate(it.user, (x) => { x.lastLogin = now(); });
     return json(200, { token: sessionToken(it.user), ...publicView(res) });
   }
-  // first call: { credential }. A new Google account is asked for a nickname and calls again with { credential, username }
+  // { credential }                 one child: signs in. none: asks for a nickname. several: returns the list to choose from
+  // { credential, list: true }     always returns the list (to switch child or add one)
+  // { credential, profile }        signs in as that child of this account
+  // { credential, username }       adds a child with this nickname and signs in
   async function googleSignIn(body) {
     if (!googleClientId) return json(404, { error: 'not_found' });
     const who = await googleIdentity(body.credential);
     if (!who) return json(401, { error: 'bad_google' });
     const account = await store.get(accountKey(who.sub));
-    const [profile] = await profilesOf(account);
-    if (profile) return enter(profile);
-    if (body.username === undefined) return json(200, { needProfile: true });
+    const children = await profilesOf(account);
+    if (body.profile !== undefined) {
+      const chosen = children.find((c) => c.user === body.profile);
+      return chosen ? enter(chosen) : json(404, { error: 'no_user' });
+    }
+    if (body.username === undefined) {
+      if (!children.length) return json(200, { needProfile: true });
+      if (children.length === 1 && !body.list) return enter(children[0]);
+      return json(200, { choose: true, max: MAX_CHILDREN, profiles: children.map((c) => ({ id: c.user, name: c.name, level: c.level || '' })) });
+    }
+    if (children.length >= MAX_CHILDREN) return json(400, { error: 'too_many' });
     const name = String(body.username).trim();
     if (!validNewName(name)) return json(400, { error: 'bad_username' });
     const user = keyOf(name);
     const it = { user, name, email: who.email, googleSub: who.sub, status: 'approved', freeAccess: true,
                  fails: 0, lockUntil: 0, stars: {}, log: [], weak: {}, created: now(), lastLogin: 0, updated: now(), v: 0 };
     if (!(await store.put(it, null))) return json(409, { error: 'taken' });
-    const next = { user: accountKey(who.sub), profiles: [user], v: account ? account.v + 1 : 0 };
+    const next = { user: accountKey(who.sub), profiles: [...children.map((c) => c.user), user], v: account ? account.v + 1 : 0 };
     if (!(await store.put(next, account ? account.v : null))) { await store.delete(user); return json(409, { error: 'retry' }); }
     return enter(it);
   }
