@@ -53,6 +53,11 @@ r = await call('PUT', '/api/progress', { key: 'w0_1', stars: 2, miss: ['red', 'b
 assert.equal(r.code, 200); assert.equal(r.stars.w0_1, 2);
 assert.equal((await call('PUT', '/api/progress', { key: 'w0_1', stars: 1 }, tok)).stars.w0_1, 2);
 assert.equal((await call('PUT', '/api/progress', { key: 'w0_1', stars: 7 }, tok)).code, 400);
+// where the child stopped in each section: saved per key, bad entries ignored, returned on login and /me
+assert.equal((await call('PUT', '/api/progress', { spots: { '3:abc': 'L.0.2', '3:last': 'U.words.4', '9:abc': 'L.0.1', '3:gram': '<script>' } }, tok)).code, 200);
+await call('PUT', '/api/progress', { spots: { '3:gram': 'G.1.2' } }, tok);
+assert.deepEqual((await call('GET', '/api/me', undefined, tok)).spots, { '3:abc': 'L.0.2', '3:last': 'U.words.4', '3:gram': 'G.1.2' });
+assert.equal((await call('PUT', '/api/progress', { spots: Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['k' + i, 'P.1'])) }, tok)).code, 400);
 // grade level
 assert.equal((await call('PUT', '/api/progress', { level: '9' }, tok)).code, 400);
 assert.equal((await call('PUT', '/api/progress', { level: '2' }, tok)).code, 200);

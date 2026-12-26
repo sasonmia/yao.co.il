@@ -1,7 +1,7 @@
 // Yuli API – AWS Lambda (HTTP API payload v2) + DynamoDB.
 // Open registration: a child/parent picks an English username, an email and a password and can log in at once.
 // DynamoDB item fields (all English): user, name, email, salt, hash, status, freeAccess, created, lastLogin,
-//   stars, log, weak, fails, lockUntil, v
+//   stars, spots (where the child stopped in each section), log, weak, fails, lockUntil, v
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -14,6 +14,8 @@ const MAX_LOG = 300;
 const MAX_WEAK = 200;
 const KEY_RE = /^[a-z0-9_]{1,12}$/;
 const WORD_RE = /^[A-Za-z0-9' ,.?!-]{1,40}$/;
+const SPOT_KEY_RE = /^[1-6]:(abc|basic|gram|prac|v|s|h|x|last)$/;
+const SPOT_RE = /^(U\.(words|stories|listening|grammar)|L|W|SW|A|G|P)(\.\d{1,3}){1,2}$/;
 const USERNAME_RE = /^[A-Za-z\u05D0-\u05EA0-9_.-]{3,20}$/;   // Hebrew or English letters, digits, _ . - (no spaces)
 const EMAIL_RE = /^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const STATUSES = ['approved', 'rejected'];            // "rejected" = blocked by the site owner
@@ -50,6 +52,7 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     name: it.name,
     level: it.level || '',
     stars: it.stars || {},
+    spots: it.spots || {},
     created: it.created,
     updated: it.updated,
     log: (it.log || []).slice(-50),
@@ -121,7 +124,11 @@ export function makeHandler({ store, secret, adminKey = '', now = () => Date.now
     const merge = body.merge && typeof body.merge === 'object' ? Object.entries(body.merge) : [];
     if (merge.length > 400) return json(400, { error: 'bad_input' });
     const miss = Array.isArray(body.miss) ? body.miss.filter((w) => typeof w === 'string' && WORD_RE.test(w)).slice(0, 20) : [];
+    const spots = body.spots && typeof body.spots === 'object' ? Object.entries(body.spots) : [];
+    if (spots.length > 60) return json(400, { error: 'bad_input' });
     const res = await mutate(user, (it) => {
+      it.spots ||= {};
+      for (const [k, v] of spots) if (SPOT_KEY_RE.test(k) && typeof v === 'string' && SPOT_RE.test(v)) it.spots[k] = v;
       it.stars ||= {}; it.log ||= []; it.weak ||= {};
       if (level !== undefined) it.level = String(level);
       for (const [k, v] of merge) if (KEY_RE.test(k) && Number.isInteger(v) && v >= 1 && v <= 3) it.stars[k] = Math.max(it.stars[k] || 0, v);

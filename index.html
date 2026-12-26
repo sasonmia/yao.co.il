@@ -447,17 +447,17 @@ const starsFrom=(g,t)=>{const r=g/t;return easy()?(r>=.8?3:r>=.5?2:1):(r>=.9?3:r
 let DB={users:{},last:''};
 try{DB=Object.assign(DB,JSON.parse(localStorage.getItem('yuli_users')||'{}'))}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('ollie_g4')||'null');if(old&&old.name&&!DB.users[old.name])DB.users[old.name]={stars:old.stars||{}}}catch(e){}
-let S={name:'',stars:{},level:'',email:''};
+let S={name:'',stars:{},level:'',email:'',spots:{}};
 const saveDB=()=>{try{localStorage.setItem('yuli_users',JSON.stringify(DB))}catch(e){}};
 const save=()=>{if(S.guest){saveDB();return}   // guests are never stored
-  if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||'',last:S.last};DB.last=S.name}saveDB()};
+  if(S.name){DB.users[S.name]={stars:S.stars,level:S.level||'',last:S.last,spots:S.spots};DB.last=S.name}saveDB()};
 function loginAs(n){
   n=(n||'').replace(/\s+/g,' ').trim().slice(0,20);if(!n)return;
   const ex=Object.keys(DB.users).find(k=>k.toLowerCase()===n.toLowerCase());if(ex)n=ex;
-  S={name:n,stars:(DB.users[n]&&DB.users[n].stars)||{},level:(DB.users[n]&&DB.users[n].level)||'',last:DB.users[n]&&DB.users[n].last};save();home();
+  S={name:n,stars:(DB.users[n]&&DB.users[n].stars)||{},level:(DB.users[n]&&DB.users[n].level)||'',last:DB.users[n]&&DB.users[n].last,spots:(DB.users[n]&&DB.users[n].spots)||{}};save();home();
 }
-function enterGuest(){S={name:'אורח',stars:{},level:'',guest:true};setToken('');home()}
-function logout(){setToken('');S={name:'',stars:{},level:''};DB.last='';saveDB();home()}
+function enterGuest(){S={name:'אורח',stars:{},level:'',guest:true,spots:{}};setToken('');home()}
+function logout(){setToken('');S={name:'',stars:{},level:'',spots:{}};DB.last='';saveDB();home()}
 /* ---------- Optional server mode (AWS): enabled automatically when /api/health answers ---------- */
 let SERVER=false,TOKEN='',missBuf=[];
 try{TOKEN=localStorage.getItem('yuli_tok')||''}catch(e){}
@@ -481,10 +481,13 @@ async function serverLogin(name,password,errBox){
   name=(name||'').replace(/\s+/g,' ').trim();
   try{
     const r=await api('/login',{method:'POST',body:JSON.stringify({username:name,password})});
-    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',last:DB.users[r.name]&&DB.users[r.name].last};if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
+    setToken(r.token);const lv=r.level||(DB.users[r.name]&&DB.users[r.name].level)||'';S={name:r.name,stars:r.stars||{},level:lv,email:r.email||'',last:DB.users[r.name]&&DB.users[r.name].last,
+      spots:Object.assign({},DB.users[r.name]&&DB.users[r.name].spots,r.spots)};   /* the server's places win over this device's */if(lv&&!r.level)api('/progress',{method:'PUT',body:JSON.stringify({level:lv})}).catch(()=>{});
     const local=DB.users[r.name]||DB.users[name];            // upload progress made on this device before
     if(local&&local.stars){const up={};for(const [k,v] of Object.entries(local.stars))if((S.stars[k]||0)<v){up[k]=v;S.stars[k]=v}
       if(Object.keys(up).length)api('/progress',{method:'PUT',body:JSON.stringify({merge:up})}).catch(()=>{})}
+    const places=Object.fromEntries(Object.entries(S.spots).filter(([k])=>!(r.spots||{})[k]));   // places the server does not have yet
+    if(Object.keys(places).length)api('/progress',{method:'PUT',body:JSON.stringify({spots:places})}).catch(()=>{});
     save();home();
   }catch(e){
     const m={400:'מלאו שם משתמש וסיסמה (6 תווים לפחות).',401:'שם המשתמש או הסיסמה לא נכונים.',429:'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.'}[e.status]||'אין חיבור לשרת. נסו שוב עוד רגע.';
@@ -899,7 +902,7 @@ function privacy(){
   topic('');
   say('כמה מילים על פרטיות');
   view(navBar('פרטיות',home),el('div',{class:'lesson'},el('h3',{},'פרטיות'),
-    el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, כתובת המייל, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרות הקלטות קול, ולא מבקשים שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
+    el('p',{},SERVER?'האתר שומר בשרת (בענן, באזור ישראל) את שם המשתמש, כתובת המייל, סיסמה מוצפנת (לא ניתן לראות אותה) ואת ההתקדמות בתרגול: אילו תחנות הושלמו, איפה הפסקתם, כוכבים, תאריכים ומילים שטעו בהן. לא נשמרות הקלטות קול, ולא מבקשים שם משפחה. בקשת מחיקה של משתמש תטופל על ידי מפעיל האתר.':'האתר לא אוסף, לא שולח ולא שומר מידע על ילדים בשרת. שם המשתמש והכוכבים נשמרים רק בדפדפן של המכשיר הזה, וניתן למחוק אותם בניקוי נתוני האתר בדפדפן.'),
     el('p',{},'כשלוחצים על 🎤, הדפדפן מבקש רשות להשתמש במיקרופון. בדפדפנים מסוימים (למשל Chrome) הקול מועבר לשירות זיהוי הדיבור של חברת הדפדפן לצורך תמלול. מומלץ שהורה יאשר שימוש במיקרופון. אפשר להשתמש באתר גם בלי מיקרופון, בהקלדה.'),
     el('p',{},'האתר הוא כלי תרגול עצמאי ואינו אתר רשמי של משרד החינוך. הסרטונים בעמוד "סרטוני משרד החינוך" נפתחים באתר YouTube.')));
 }
@@ -962,9 +965,42 @@ function userPanel(){
 }
 
 /* ---------- continue where you stopped ---------- */
-const remember=(t,a)=>{S.last={t,a,level:S.level};save()};
+// each section keeps its own place, per grade: spots['4:abc']='L.0.2'. 'last' is the newest of all, for the home card
+const SEC_OF={L:'abc',SW:'abc',A:'abc',W:'basic',G:'gram',P:'prac'};
+const secOf=(t,a)=>t==='U'?SECTIONS[a[0]].key:SEC_OF[t];
+const remember=(t,a)=>{
+  S.last={t,a,level:S.level};
+  const at=[t,...a].join('.'),spots={[`${S.level}:${secOf(t,a)}`]:at,[`${S.level}:last`]:at};
+  Object.assign(S.spots,spots);save();
+  if(SERVER&&TOKEN)api('/progress',{method:'PUT',body:JSON.stringify({spots})}).catch(e=>{if(e.status===401)setToken('')});
+};
+// a saved place back as [type, args]; places saved on this device before there were sections still count
+function spot(sec){
+  const at=S.spots[`${S.level}:${sec}`];
+  if(at){const [t,...a]=at.split('.');return [t,a.map(x=>/^\d+$/.test(x)?+x:x)]}
+  const l=S.last;
+  return l&&l.level===S.level&&(sec==='last'||secOf(l.t,l.a)===sec)?[l.t,l.a]:null;
+}
+// where "continue" goes: the saved station, or the one after it once it is finished
+function resumeAt(sec){
+  const p=spot(sec);let cur=p&&station(...p);
+  if(cur&&S.stars[cur.key]&&cur.next)cur=station(...cur.next)||cur;
+  return cur;
+}
+// entering a section from the home screen: continue, or see everything from the start
+function enterSection(sec,name,tp,menu){
+  const cur=resumeAt(sec);
+  if(!cur)return menu();   // nothing to continue yet
+  topic(tp);
+  const choice=(ic,t,sub,go)=>el('button',{class:'big-card choice',type:'button',onclick:go},el('span',{class:'ic'},ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{dir:'auto'},sub)));
+  view(navBar(name,home),el('div',{class:'hero'},
+    choice(art(cur.pic),'ממשיכים מאיפה שהפסקתי',`${cur.title} · ${cur.sub}`,cur.go),
+    choice('🔁','מתחילים מההתחלה','כל האפשרויות',menu)));
+  say('מה עושים היום?');
+}
 const range=n=>Array.from({length:n},(_,i)=>i);
 // what a saved station is: its star key, how to show it, how to open it and which station comes after it
+const nextLesson=g=>{let n=g+1;if(S.level==='3'&&n===3)n++;return n<G.length?['G',[n,0]]:null};   // grade 3 skips lesson 4
 function station(t,a){
   if(t==='L'){const [g,i]=a;return{key:`l${g}_${i}`,pic:'abc',title:`אותיות ${lgTitle(LGROUPS[g])}`,sub:`תחנה ${i+1}: ${LST[i].he}`,group:range(LST.length).map(k=>`l${g}_${k}`),
     go:()=>openLetStation(g,i),next:i<LST.length-1?['L',[g,i+1]]:g<LGROUPS.length-1?['L',[g+1,0]]:null}}
@@ -975,7 +1011,7 @@ function station(t,a){
   if(t==='A'){const [i]=a;return{key:'l5_'+i,pic:'abc',title:'כל ה-ABC',sub:`תחנה ${i+1}: ${ALLST[i].he}`,group:range(ALLST.length).map(k=>'l5_'+k),
     go:()=>openAllStation(i),next:i<ALLST.length-1?['A',[i+1]]:null}}
   if(t==='G'){const [g,k]=a;return{key:`g${g}_${k}`,pic:'puzzle',title:G[g].t,sub:GST[k].he,group:range(GST.length).map(j=>`g${g}_${j}`),
-    go:()=>openG(g,k),next:k<GST.length-1?['G',[g,k+1]]:null}}
+    go:()=>openG(g,k),next:k<GST.length-1?['G',[g,k+1]]:nextLesson(g)}}
   if(t==='P'){const [k]=a;return{key:'p'+k,pic:'test',title:'תרגול בסגנון מבחן',sub:PST[k].he,group:range(PST.length).map(j=>'p'+j),
     go:()=>openP(k),next:k<PST.length-1?['P',[k+1]]:null}}
   if(t==='U'){const [kind,i]=a,list=units(kind);if(!list[i])return null;return{key:unitKey(kind,i),pic:ART[SECTIONS[kind].ic],title:list[i].title,sub:SECTIONS[kind].name,group:list.map((_,j)=>unitKey(kind,j)),
@@ -983,9 +1019,8 @@ function station(t,a){
   return null;
 }
 function continueCard(){
-  const L=+S.level,last=S.last&&S.last.level===S.level?S.last:null;
-  let cur=last&&station(last.t,last.a),started=!!cur;
-  if(cur&&S.stars[cur.key]&&cur.next)cur=station(...cur.next);   // that one is finished: offer the next
+  const L=+S.level;
+  let cur=resumeAt('last');const started=!!cur;
   if(!cur)cur=L<=2?station('L',[0,0]):L>=5&&units('words').length?station('U',['words',0]):station('W',[0,stationIds()[0]]);
   if(!cur)return null;
   const done=cur.group.filter(k=>S.stars[k]).length;
@@ -1054,10 +1089,10 @@ function home(){
   const gp=Math.round(starsOf(gLessons.flatMap(g=>upTo(GST.length).map(i=>`g${g}_${i}`)))/(gLessons.length*GST.length*3)*100);
   const lKeys=[...upTo(5).flatMap(g=>upTo(LST.length).map(i=>`l${g}_${i}`)),...upTo(3).map(i=>'l5_'+i),...upTo(swStations().length).map(i=>'l6_'+i)];
   const bigCard=(fn,ic,t,sm,pct)=>el('button',{class:'big-card',onclick:fn},el('span',{class:'ic'},ART[ic]?art(ART[ic]):ic),el('span',{style:'flex:1'},el('b',{},t),el('small',{},sm),!pct?null:el('div',{class:'bar'},el('i',{style:`width:${pct}%`}))));
-  const cABC=bigCard(lettersMenu,'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
-  const cWords=bigCard(wordsMenu,'🔤','סקירת מילים בסיסיות','מילים ראשונות באנגלית: שומעים, קוראים ומשחקים',wp);
-  const cGram=bigCard(grammarMenu,'🧩','דקדוק ראשון','בונים משפטים באנגלית',gp);
-  const cPrac=bigCard(practiceMenu,'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
+  const cABC=bigCard(()=>enterSection('abc','ABC – האותיות','abc',lettersMenu),'🔡',L<=3?'ABC – האותיות והמילים הקצרות':'חזרה על ה-ABC','שומעים את האותיות, איך אומרים אותן וקוראים מילים קצרות',Math.round(starsOf(lKeys)/(lKeys.length*3)*100));
+  const cWords=bigCard(()=>enterSection('basic','סקירת מילים בסיסיות','voc',wordsMenu),'🔤','סקירת מילים בסיסיות','מילים ראשונות באנגלית: שומעים, קוראים ומשחקים',wp);
+  const cGram=bigCard(()=>enterSection('gram','דקדוק ראשון','gram',grammarMenu),'🧩','דקדוק ראשון','בונים משפטים באנגלית',gp);
+  const cPrac=bigCard(()=>enterSection('prac','תרגול בסגנון מבחן','prac',practiceMenu),'📝','תרגול בסגנון מבחן','ניקוד, ch/sh, יוצא דופן, קריאה ושיחה על סיפורים',Math.round(sum('p')/30*100));
   [[cABC,'abc'],[cWords,'voc'],[cGram,'gram'],[cPrac,'prac']].forEach(([card,t])=>card.dataset.t=t);
   const older=L<=2?[cABC,cWords]:L===3?[cWords,cGram,cABC]:L===4?[cWords,cGram,cPrac,cABC]:[cWords,cGram,cPrac];
   const fresh=newCards(bigCard);
@@ -1709,7 +1744,7 @@ function newCards(bigCard){
   return (isKid()?['words','grammar']:['words','stories','listening','grammar']).map(kind=>{
     const sec=SECTIONS[kind],n=units(kind).length;if(!n)return null;
     const pct=Math.round(sum(`${sec.key}${S.level}_`)/(n*3)*100);
-    const card=bigCard(()=>sectionMenu(kind),sec.ic,sec.name,sec.desc,pct);card.dataset.t=sec.t;return card;
+    const card=bigCard(()=>enterSection(sec.key,sec.name,sec.t,()=>sectionMenu(kind)),sec.ic,sec.name,sec.desc,pct);card.dataset.t=sec.t;return card;
   }).filter(Boolean);
 }
 
